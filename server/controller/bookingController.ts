@@ -4,6 +4,11 @@ import type { AuthRequest } from "../middlewares/auth.js";
 import { Booking, generateBookingId } from "../models/Booking.js";
 import { Restaurant } from "../models/Restaurant.js";
 import { Review } from "../models/Review.js";
+import { User } from "../models/User.js";
+import {
+  notifyBookingCreated,
+  notifyBookingStatusChanged,
+} from "../services/bookingNotificationService.js";
 import {
   badRequest,
   conflict,
@@ -232,6 +237,22 @@ export const createBooking = async (
   await (booking as any).populate("restaurant", "name slug location");
   await (booking as any).populate("user", "name email");
 
+  const owner = await User.findById(restaurant.owner).select("name email");
+  void notifyBookingCreated({
+    bookingId: booking.bookingId,
+    restaurantName: restaurant.name,
+    date: booking.date,
+    timeSlot: booking.timeSlot,
+    guests: booking.guests,
+    guestName: booking.guestName || user.name,
+    dinerEmail: booking.guestEmail || user.email,
+    ...(booking.specialRequests
+      ? { specialRequests: booking.specialRequests }
+      : {}),
+    ...(owner?.email ? { ownerEmail: owner.email } : {}),
+    ...(owner?.name ? { ownerName: owner.name } : {}),
+  });
+
   res.status(201).json({
     success: true,
     message: "Booking created successfully",
@@ -312,6 +333,27 @@ export const cancelBooking = async (
 
   booking.status = "cancelled";
   await booking.save();
+
+  const [diner, owner] = await Promise.all([
+    User.findById(booking.user).select("name email"),
+    restaurant ? User.findById(restaurant.owner).select("name email") : null,
+  ]);
+
+  void notifyBookingStatusChanged({
+    bookingId: booking.bookingId,
+    restaurantName: restaurant?.name ?? "the restaurant",
+    date: booking.date,
+    timeSlot: booking.timeSlot,
+    guests: booking.guests,
+    guestName: booking.guestName || diner?.name || "there",
+    dinerEmail: diner?.email || booking.guestEmail || user.email,
+    status: "cancelled",
+    notifyOwner: isCustomer || isAdmin,
+    ...(booking.specialRequests
+      ? { specialRequests: booking.specialRequests }
+      : {}),
+    ...(owner?.email ? { ownerEmail: owner.email } : {}),
+  });
 
   res.status(200).json({
     success: true,
@@ -457,8 +499,23 @@ const changeBookingStatus = async (
   booking.status = transition.to;
   await booking.save();
 
+  const diner = await User.findById(booking.user).select("name email");
   await booking.populate("user", "name email");
   await booking.populate("restaurant", "name slug");
+
+  void notifyBookingStatusChanged({
+    bookingId: booking.bookingId,
+    restaurantName: restaurant.name,
+    date: booking.date,
+    timeSlot: booking.timeSlot,
+    guests: booking.guests,
+    guestName: booking.guestName || diner?.name || "there",
+    dinerEmail: diner?.email || booking.guestEmail || "",
+    status: transition.to,
+    ...(booking.specialRequests
+      ? { specialRequests: booking.specialRequests }
+      : {}),
+  });
 
   res.status(200).json({
     success: true,
