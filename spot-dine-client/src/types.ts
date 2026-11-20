@@ -9,6 +9,7 @@ export interface User {
     email: string;
     phone: string | null;
     role: Role;
+    emailVerified: boolean;
 }
 
 export interface UserSummary {

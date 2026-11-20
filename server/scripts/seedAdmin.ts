@@ -29,6 +29,7 @@ const run = async () => {
     if (existing) {
       existing.role = "admin";
       existing.name = ADMIN_NAME;
+      existing.emailVerified = true;
       if (providedPassword) {
         existing.password = await bcrypt.hash(providedPassword, 10);
       }
@@ -49,6 +50,7 @@ const run = async () => {
       email: ADMIN_EMAIL,
       password: await bcrypt.hash(password, 10),
       role: "admin",
+      emailVerified: true,
     });
 
     console.log(`[seed:admin] Created admin ${user.email}.`);

@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAppContext } from "../context/AppContext.tsx";
 import { Menu, X, LogOut, LayoutDashboard, ShieldCheck, Settings } from "lucide-react";
 import ProfileSettingsModal from "./profile/ProfileSettingsModal.tsx";
+import EmailVerificationBanner from "./EmailVerificationBanner.tsx";
 
 export default function Navbar() {
     const { user, logout, setAuthModalOpen } = useAppContext();
@@ -42,6 +43,7 @@ export default function Navbar() {
     };
 
     return (
+        <>
         <nav
             className="sticky top-0 w-full z-40 bg-[#F9F9F9] backdrop-blur-md h-16 "
         >
@@ -262,5 +264,7 @@ export default function Navbar() {
                 onClose={() => setSettingsOpen(false)}
             />
         </nav>
+        <EmailVerificationBanner />
+        </>
     );
 }

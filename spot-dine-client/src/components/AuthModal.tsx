@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import toast from "react-hot-toast";
 import { useAppContext } from "../context/AppContext.tsx";
-import { X, Mail, Lock, User, Phone } from "lucide-react";
+import { authApi } from "../lib/api.ts";
+import { ArrowLeft, X, Mail, Lock, User, Phone } from "lucide-react";
 
 export default function AuthModal() {
     const { isAuthModalOpen, setAuthModalOpen, login, register } = useAppContext();
     const [isLoginTab, setIsLoginTab] = useState<boolean>(true);
+    const [forgotMode, setForgotMode] = useState<boolean>(false);
 
     // Form states
     const [name, setName] = useState("");
@@ -24,6 +26,7 @@ export default function AuthModal() {
         setPassword("");
         setPhone("");
         setIsOwner(false);
+        setForgotMode(false);
     };
 
     const handleClose = () => {
@@ -37,6 +40,14 @@ export default function AuthModal() {
         setFormLoading(true);
 
         try {
+            if (forgotMode) {
+                const result = await authApi.forgotPassword(email);
+                toast.success(result.message);
+                setForgotMode(false);
+                setIsLoginTab(true);
+                return;
+            }
+
             if (isLoginTab) {
                 await login(email, password);
             } else {
@@ -69,9 +80,23 @@ export default function AuthModal() {
                 </button>
 
                 {/* Header Tabs */}
+                {forgotMode ? (
+                    <div className="shrink-0 border-b border-outline-variant/20 px-6 py-4">
+                        <button
+                            type="button"
+                            onClick={() => setForgotMode(false)}
+                            className="flex items-center gap-2 text-[10px] font-medium tracking-widest uppercase text-black/55 hover:text-primary transition-colors cursor-pointer"
+                        >
+                            <ArrowLeft size={14} /> Back to sign in
+                        </button>
+                    </div>
+                ) : (
                 <div className="flex shrink-0 border-b border-outline-variant/20">
                     <button
-                        onClick={() => setIsLoginTab(true)}
+                        onClick={() => {
+                            setIsLoginTab(true);
+                            setForgotMode(false);
+                        }}
                         className={`flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer ${
                             isLoginTab
                                 ? "text-primary border-b-2 border-primary bg-surface-container-lowest"
@@ -81,7 +106,10 @@ export default function AuthModal() {
                         SIGN IN
                     </button>
                     <button
-                        onClick={() => setIsLoginTab(false)}
+                        onClick={() => {
+                            setIsLoginTab(false);
+                            setForgotMode(false);
+                        }}
                         className={`flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer ${
                             !isLoginTab
                                 ? "text-primary border-b-2 border-primary bg-surface-container-lowest"
@@ -91,6 +119,7 @@ export default function AuthModal() {
                         SIGN UP
                     </button>
                 </div>
+                )}
 
                 {/* Form Content */}
                 <form
@@ -99,15 +128,19 @@ export default function AuthModal() {
                 >
                     <div>
                         <div className="text-center mb-6">
-                            <h2 className="font-display text-2xl font-medium text-primary tracking-tight">Welcome to SpotDine</h2>
+                            <h2 className="font-display text-2xl font-medium text-primary tracking-tight">
+                                {forgotMode ? "Reset your password" : "Welcome to SpotDine"}
+                            </h2>
                             <p className="text-xs text-black/55 mt-2 leading-relaxed">
-                                Access your exclusive reservations and curated dining profile.
+                                {forgotMode
+                                    ? "Enter your email and we will send you a secure reset link."
+                                    : "Access your exclusive reservations and curated dining profile."}
                             </p>
                         </div>
 
                         <div className="space-y-5">
                             {/* Name Field (Register Only) */}
-                            {!isLoginTab && (
+                            {!isLoginTab && !forgotMode && (
                                 <div className="space-y-1">
                                     <label className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
                                         FULL NAME
@@ -149,7 +182,7 @@ export default function AuthModal() {
                             </div>
 
                             {/* Phone Field (Register Only) */}
-                            {!isLoginTab && (
+                            {!isLoginTab && !forgotMode && (
                                 <div className="space-y-1">
                                     <label className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
                                         PHONE NUMBER (OPTIONAL)
@@ -170,6 +203,7 @@ export default function AuthModal() {
                             )}
 
                             {/* Password Field */}
+                            {!forgotMode && (
                             <div className="space-y-1">
                                 <label className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
                                     PASSWORD
@@ -180,7 +214,7 @@ export default function AuthModal() {
                                     </span>
                                     <input
                                         type="password"
-                                        required
+                                        required={!forgotMode}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="••••••••"
@@ -188,9 +222,22 @@ export default function AuthModal() {
                                     />
                                 </div>
                             </div>
+                            )}
+
+                            {isLoginTab && !forgotMode && (
+                                <div className="text-right">
+                                    <button
+                                        type="button"
+                                        onClick={() => setForgotMode(true)}
+                                        className="text-[11px] text-black/55 hover:text-secondary underline underline-offset-2 transition-colors cursor-pointer"
+                                    >
+                                        Forgot password?
+                                    </button>
+                                </div>
+                            )}
 
                             {/* Owner Checkbox (Register Only) */}
-                            {!isLoginTab && (
+                            {!isLoginTab && !forgotMode && (
                                 <div className="flex items-center gap-2.5 pt-2">
                                     <input
                                         type="checkbox"
@@ -214,7 +261,13 @@ export default function AuthModal() {
                             disabled={formLoading}
                             className="w-full bg-primary hover:bg-secondary text-white py-3.5 px-4 text-xs font-medium tracking-widest uppercase focus:outline-none transition-colors disabled:opacity-75 cursor-pointer"
                         >
-                            {formLoading ? "PROCESSING..." : isLoginTab ? "LOGIN" : "CREATE ACCOUNT"}
+                            {formLoading
+                                ? "PROCESSING..."
+                                : forgotMode
+                                  ? "SEND RESET LINK"
+                                  : isLoginTab
+                                    ? "LOGIN"
+                                    : "CREATE ACCOUNT"}
                         </button>
 
                         <p className="text-center text-[11px] text-black/55/80 mt-4 leading-relaxed">
