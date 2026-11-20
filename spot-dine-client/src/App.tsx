@@ -12,6 +12,8 @@ const BookingConfirmation = lazy(() => import("./pages/BookingConfirmation.tsx")
 const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
 const OwnerDashboard = lazy(() => import("./pages/owner/OwnerDashboard.tsx"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard.tsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 export default function App() {
@@ -39,6 +41,8 @@ export default function App() {
                     <Route path="/" element={<Home />} />
                     <Route path="/search" element={<Search />} />
                     <Route path="/restaurant/:slug" element={<RestaurantDetail />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
+                    <Route path="/verify-email" element={<VerifyEmail />} />
                     <Route 
                         path="/booking/:slug" 
                         element={

@@ -62,6 +62,10 @@ app.get("/health", (_req, res) => {
 
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/register", authLimiter);
+app.use("/api/auth/forgot-password", authLimiter);
+app.use("/api/auth/reset-password", authLimiter);
+app.use("/api/auth/verify-email", authLimiter);
+app.use("/api/auth/resend-verification", authLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/bookings", bookingRoutes);
@@ -81,6 +85,15 @@ const start = async (): Promise<void> => {
   if (process.env.NODE_ENV === "production" && jwtSecret.length < 32) {
     throw new Error(
       "JWT_SECRET must be at least 32 characters in production for cryptographic security",
+    );
+  }
+
+  if (!process.env.MAILERSEND_API_KEY || !process.env.EMAIL_FROM) {
+    console.warn(
+      "[email] MAILERSEND_API_KEY or EMAIL_FROM is missing. " +
+        (process.env.NODE_ENV === "production"
+          ? "Emails will fail in production."
+          : "Emails will be printed to this console in development."),
     );
   }
 

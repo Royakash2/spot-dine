@@ -1,6 +1,7 @@
 import axios, { AxiosError } from "axios";
 import type {
     AdminStatsData,
+    ApiMessage,
     AuthResponse,
     Booking,
     BookingStatus,
@@ -350,6 +351,32 @@ export const authApi = {
     async me(): Promise<User> {
         const { data } = await api.get<{ success: true; user: User }>("/auth/me");
         return data.user;
+    },
+
+    async forgotPassword(email: string): Promise<ApiMessage> {
+        const { data } = await api.post<ApiMessage>("/auth/forgot-password", { email });
+        return data;
+    },
+
+    async resetPassword(token: string, newPassword: string): Promise<ApiMessage> {
+        const { data } = await api.post<ApiMessage>("/auth/reset-password", {
+            token,
+            newPassword,
+        });
+        return data;
+    },
+
+    async verifyEmail(token: string): Promise<{ success: true; message: string; user: User }> {
+        const { data } = await api.post<{ success: true; message: string; user: User }>(
+            "/auth/verify-email",
+            { token },
+        );
+        return data;
+    },
+
+    async resendVerification(): Promise<ApiMessage> {
+        const { data } = await api.post<ApiMessage>("/auth/resend-verification");
+        return data;
     },
 
     async updateProfile(payload: UpdateProfilePayload): Promise<User> {

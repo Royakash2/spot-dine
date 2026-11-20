@@ -10,6 +10,7 @@ export interface AuthRequest extends Request {
 
 interface TokenPayload {
   id: string;
+  tokenVersion?: number;
 }
 
 // Verifies the Bearer token, loads the user and attaches it to req.user.
@@ -40,6 +41,11 @@ export const protect = async (
   const user = await User.findById(decoded.id).select("-password");
   if (!user) {
     throw unauthorized("Not authorized, user not found");
+  }
+
+  // Password resets increment this value, which signs out older sessions.
+  if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+    throw unauthorized("Session expired. Please sign in again.");
   }
 
   req.user = user;
