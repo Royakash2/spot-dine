@@ -28,3 +28,6 @@ export const notFound = (message = "Resource not found"): AppError =>
 
 export const conflict = (message: string, details?: unknown): AppError =>
   new AppError(409, message, details);
+
+export const badGateway = (message: string): AppError =>
+  new AppError(502, message);
