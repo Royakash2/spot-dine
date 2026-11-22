@@ -110,9 +110,12 @@ export interface PaginationMeta {
     hasPrevPage: boolean;
 }
 
+export type EmailDelivery = "sent" | "console" | "failed";
+
 export interface ApiMessage {
     success: true;
     message: string;
+    emailDelivery?: EmailDelivery;
 }
 
 export interface AdminStatsData {
