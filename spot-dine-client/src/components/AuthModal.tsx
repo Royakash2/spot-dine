@@ -42,7 +42,13 @@ export default function AuthModal() {
         try {
             if (forgotMode) {
                 const result = await authApi.forgotPassword(email);
-                toast.success(result.message);
+
+                if (result.emailDelivery === "console" || result.emailDelivery === "failed") {
+                    toast.error(result.message);
+                } else {
+                    toast.success(result.message);
+                }
+
                 setForgotMode(false);
                 setIsLoginTab(true);
                 return;
