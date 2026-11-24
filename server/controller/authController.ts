@@ -4,7 +4,7 @@ import bcrypt from "bcrypt";
 import { User } from "../models/User.js";
 import type { IUser } from "../models/User.js";
 import type { AuthRequest } from "../middlewares/auth.js";
-import { badRequest, notFound, unauthorized } from "../utils/AppError.js";
+import { badGateway, badRequest, notFound, unauthorized } from "../utils/AppError.js";
 import {
   createRawToken,
   EMAIL_VERIFICATION_TOKEN_HOURS,
@@ -13,6 +13,7 @@ import {
   tokenExpiresAt,
 } from "../utils/tokens.js";
 import {
+  emailDeliveryMode,
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "../services/emailService.js";
@@ -104,18 +105,32 @@ const registerUser = async (req: Request, res: Response): Promise<void> => {
 
   // Registration must succeed even when the email provider is temporarily
   // down; the diner can request another verification email from the app.
-  void sendVerificationEmail(user, verificationToken).catch((error: unknown) => {
+  // Send before responding so the client can say whether this was a real send
+  // or only a development-console preview.
+  let emailDelivery = emailDeliveryMode();
+
+  try {
+    const result = await sendVerificationEmail(user, verificationToken);
+    emailDelivery = result.delivery;
+  } catch (error: unknown) {
     console.error(
       "[auth] failed to send verification email:",
       error instanceof Error ? error.message : error,
     );
-  });
+    emailDelivery = "failed";
+  }
 
   res.status(201).json({
     success: true,
-    message: "User created successfully",
+    message:
+      emailDelivery === "failed"
+        ? "User created successfully, but the verification email could not be sent."
+        : emailDelivery === "console"
+          ? "User created successfully. The verification link was printed to the server console."
+          : "User created successfully",
     token: generateToken(user._id.toString(), user.tokenVersion ?? 0),
     user: publicUser(user),
+    emailDelivery,
   });
 };
 
@@ -263,8 +278,7 @@ const changePassword = async (req: AuthRequest, res: Response): Promise<void> =>
 // which email addresses have an account.
 const forgotPassword = async (req: Request, res: Response): Promise<void> => {
   const email = cleanString(req.body?.email).toLowerCase();
-  const message =
-    "If an account exists for that email, a password reset link has been sent.";
+  let emailDelivery = emailDeliveryMode();
 
   if (email && EMAIL_REGEX.test(email)) {
     const user = await User.findOne({ email });
@@ -275,16 +289,27 @@ const forgotPassword = async (req: Request, res: Response): Promise<void> => {
       user.passwordResetExpires = tokenExpiresAt(PASSWORD_RESET_TOKEN_HOURS);
       await user.save();
 
-      void sendPasswordResetEmail(user, rawToken).catch((error: unknown) => {
+      try {
+        const result = await sendPasswordResetEmail(user, rawToken);
+        emailDelivery = result.delivery;
+      } catch (error: unknown) {
+        emailDelivery = "failed";
+        // Keep the response generic so this endpoint cannot be used to discover
+        // which email addresses have accounts.
         console.error(
           "[auth] failed to send password reset email:",
           error instanceof Error ? error.message : error,
         );
-      });
+      }
     }
   }
 
-  res.status(200).json({ success: true, message });
+  const message =
+    emailDelivery === "console"
+      ? "Email delivery is unavailable. The password reset link was printed to the server console."
+      : "If an account exists for that email, a password reset link has been sent.";
+
+  res.status(200).json({ success: true, message, emailDelivery });
 };
 
 // Complete a password reset
@@ -387,16 +412,28 @@ const resendVerification = async (
   user.emailVerificationExpires = tokenExpiresAt(EMAIL_VERIFICATION_TOKEN_HOURS);
   await user.save();
 
-  void sendVerificationEmail(user, rawToken).catch((error: unknown) => {
+  let emailDelivery: "sent" | "console" = "console";
+
+  try {
+    const result = await sendVerificationEmail(user, rawToken);
+    emailDelivery = result.delivery;
+  } catch (error: unknown) {
     console.error(
       "[auth] failed to send verification email:",
       error instanceof Error ? error.message : error,
     );
-  });
+    throw badGateway(
+      "Could not send the verification email. Please try again later.",
+    );
+  }
 
   res.status(200).json({
     success: true,
-    message: "Verification email sent",
+    message:
+      emailDelivery === "console"
+        ? "Email delivery is unavailable. The verification link was printed to the server console."
+        : "Verification email sent",
+    emailDelivery,
   });
 };
 

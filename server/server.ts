@@ -11,6 +11,7 @@ import bookingRoutes from "./routes/bookingRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
+import { emailProvider, isEmailConfigured } from "./services/emailService.js";
 
 const requireEnv = (key: string): string => {
   const value = process.env[key]?.trim();
@@ -88,13 +89,37 @@ const start = async (): Promise<void> => {
     );
   }
 
-  if (!process.env.MAILERSEND_API_KEY || !process.env.EMAIL_FROM) {
+  const emailConfigured = isEmailConfigured();
+
+  if (!emailConfigured) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "Email is not configured. Set SMTP_USER and SMTP_PASS (or BREVO_API_KEY) " +
+          "and EMAIL_FROM in production.",
+      );
+    }
+
     console.warn(
-      "[email] MAILERSEND_API_KEY or EMAIL_FROM is missing. " +
-        (process.env.NODE_ENV === "production"
-          ? "Emails will fail in production."
-          : "Emails will be printed to this console in development."),
+      "[email] SMTP credentials or EMAIL_FROM are missing. " +
+        "Emails will be printed to this console in development.",
     );
+  }
+
+  if (emailConfigured) {
+    console.log(`[email] provider: ${emailProvider()}`);
+
+    if (emailProvider() === "smtp") {
+      const smtpUser = process.env.SMTP_USER?.trim().toLowerCase();
+      const fromEmail = process.env.EMAIL_FROM?.trim().toLowerCase();
+
+      if (fromEmail && smtpUser && fromEmail !== smtpUser) {
+        console.warn(
+          "[email] EMAIL_FROM differs from SMTP_USER. Gmail rejects this unless " +
+            "EMAIL_FROM is a verified \"Send mail as\" alias. Leave EMAIL_FROM " +
+            "blank to send as SMTP_USER.",
+        );
+      }
+    }
   }
 
   await connectDB();
