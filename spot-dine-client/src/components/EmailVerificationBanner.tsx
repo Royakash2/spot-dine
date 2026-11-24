@@ -9,6 +9,7 @@ export default function EmailVerificationBanner() {
     const [dismissed, setDismissed] = useState(false);
     const [sending, setSending] = useState(false);
     const [sent, setSent] = useState(false);
+    const [notice, setNotice] = useState("");
 
     if (!user || user.emailVerified || dismissed) {
         return null;
@@ -20,7 +21,23 @@ export default function EmailVerificationBanner() {
 
         try {
             const result = await authApi.resendVerification();
+
+            if (result.emailDelivery === "console") {
+                setSent(false);
+                setNotice(result.message);
+                toast(result.message);
+                return;
+            }
+
+            if (result.emailDelivery === "failed") {
+                setSent(false);
+                setNotice(result.message);
+                toast.error(result.message);
+                return;
+            }
+
             setSent(true);
+            setNotice("");
             toast.success(result.message);
         } catch (error) {
             toast.error(
@@ -38,9 +55,10 @@ export default function EmailVerificationBanner() {
             <div className="max-w-7xl mx-auto px-6 md:px-10 py-2.5 flex items-center gap-3">
                 <MailWarning size={17} className="text-amber-700 shrink-0" />
                 <p className="text-xs text-amber-900 leading-relaxed flex-1">
-                    {sent
-                        ? "Verification email sent. Check your inbox."
-                        : "Please verify your email address to secure your account."}
+                    {notice ||
+                        (sent
+                            ? "Verification email sent. Check your inbox."
+                            : "Please verify your email address to secure your account.")}
                 </p>
                 {!sent && (
                     <button
