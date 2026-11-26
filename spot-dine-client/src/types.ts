@@ -67,7 +67,13 @@ export interface Booking {
     bookingId: string;
     user: string | UserSummary;
     restaurant: string | RestaurantSummary;
+    // Calendar day stored at UTC midnight.
     date: string;
+    // YYYY-MM-DD copy and the real UTC reservation instant, added by the
+    // normalized booking model.
+    dateKey?: string;
+    startsAt?: string;
+    timezoneOffsetMinutes?: number;
     timeSlot: string;
     guests: number;
     occasion?: string;
@@ -79,6 +85,9 @@ export interface Booking {
     // Only present on /bookings/my, where the server flags bookings the diner
     // has already reviewed.
     hasReview?: boolean;
+    // Server-computed 24-hour cancellation window for the signed-in diner.
+    canCancel?: boolean;
+    cancellationDeadline?: string | null;
     createdAt: string;
     updatedAt: string;
 }

@@ -256,6 +256,9 @@ export interface CreateBookingPayload {
     // new Date().getTimezoneOffset(), so the server can tell whether a slot on
     // "today" has passed in the diner's timezone.
     timezoneOffset?: number;
+    // Generated once per confirmation attempt. Retrying with the same key
+    // returns the original booking instead of creating a duplicate.
+    idempotencyKey?: string;
 }
 
 export interface BookingResponse {
