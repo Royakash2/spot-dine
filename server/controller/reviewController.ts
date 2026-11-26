@@ -24,9 +24,10 @@ const resolveRestaurant = async (reference: string) => {
     ? { _id: reference }
     : { slug: reference };
 
-  const restaurant = await Restaurant.findOne(query).select(
-    "_id rating reviewCount",
-  );
+  const restaurant = await Restaurant.findOne({
+    ...query,
+    deletedAt: null,
+  }).select("_id rating reviewCount");
 
   if (!restaurant) {
     throw notFound("Restaurant not found");
@@ -52,13 +53,15 @@ export const getRestaurantReviews = async (
   const restaurant = await resolveRestaurant(reference);
   const pagination = parsePagination(req.query as Record<string, unknown>);
 
+  const filter = { restaurant: restaurant._id, deletedAt: null };
+
   const [reviews, total] = await Promise.all([
-    Review.find({ restaurant: restaurant._id })
+    Review.find(filter)
       .populate("user", "name")
       .sort({ createdAt: -1 })
       .skip(pagination.skip)
       .limit(pagination.limit),
-    Review.countDocuments({ restaurant: restaurant._id }),
+    Review.countDocuments(filter),
   ]);
 
   res.status(200).json({
@@ -100,7 +103,7 @@ export const createReview = async (
     if (!Types.ObjectId.isValid(bookingId)) {
       throw badRequest("Invalid booking id");
     }
-    booking = await Booking.findById(bookingId);
+    booking = await Booking.findOne({ _id: bookingId, deletedAt: null });
   } else if (typeof restaurantId === "string" && restaurantId.trim()) {
     if (!Types.ObjectId.isValid(restaurantId)) {
       throw badRequest("Invalid restaurant id");
@@ -110,6 +113,7 @@ export const createReview = async (
       user: user._id,
       restaurant: restaurantId,
       status: "completed",
+      deletedAt: null,
     }).sort({ date: -1 });
   } else {
     throw badRequest("bookingId or restaurantId is required");
@@ -127,19 +131,32 @@ export const createReview = async (
     throw badRequest("Only completed bookings can be reviewed");
   }
 
-  const existingReview = await Review.findOne({ booking: booking._id });
-  if (existingReview) {
+  let review = await Review.findOne({ booking: booking._id });
+
+  if (review && !review.deletedAt) {
     throw conflict("This booking has already been reviewed");
   }
 
-  const review = await Review.create({
-    restaurant: booking.restaurant,
-    user: user._id,
-    booking: booking._id,
-    rating: ratingValue,
-    comment: cleanComment,
-    visitedDate: booking.date,
-  });
+  if (review) {
+    // Re-submitting after a soft delete revives the same document, which keeps
+    // the one-review-per-booking unique index intact.
+    review.rating = ratingValue;
+    review.comment = cleanComment;
+    review.visitedDate = booking.date;
+    review.deletedAt = null;
+    review.deletedBy = null;
+    review.deletionReason = "";
+    await review.save();
+  } else {
+    review = await Review.create({
+      restaurant: booking.restaurant,
+      user: user._id,
+      booking: booking._id,
+      rating: ratingValue,
+      comment: cleanComment,
+      visitedDate: booking.date,
+    });
+  }
 
   const summary = await recalculateRestaurantRating(booking.restaurant);
   await review.populate("user", "name");
@@ -167,7 +184,7 @@ export const deleteReview = async (
     throw badRequest("Invalid review id");
   }
 
-  const review = await Review.findById(id);
+  const review = await Review.findOne({ _id: id, deletedAt: null });
   if (!review) {
     throw notFound("Review not found");
   }
@@ -180,7 +197,11 @@ export const deleteReview = async (
   }
 
   const { restaurant } = review;
-  await review.deleteOne();
+  review.deletedAt = new Date();
+  review.deletedBy = user._id as Types.ObjectId;
+  review.deletionReason = isAdmin ? "Removed by admin" : "Deleted by author";
+  await review.save();
+
   const summary = await recalculateRestaurantRating(restaurant);
 
   res.status(200).json({

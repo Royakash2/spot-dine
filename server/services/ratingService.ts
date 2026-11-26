@@ -16,7 +16,7 @@ export const recalculateRestaurantRating = async (
   const id = new Types.ObjectId(String(restaurantId));
 
   const [summary] = await Review.aggregate<{ average: number; count: number }>([
-    { $match: { restaurant: id } },
+    { $match: { restaurant: id, deletedAt: null } },
     {
       $group: {
         _id: null,

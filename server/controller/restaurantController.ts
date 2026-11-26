@@ -3,9 +3,14 @@ import { Types } from "mongoose";
 import type { AuthRequest } from "../middlewares/auth.js";
 import { Restaurant } from "../models/Restaurant.js";
 import { Booking } from "../models/Booking.js";
-import { Review } from "../models/Review.js";
+import {
+  ensureBookingSlotsForDate,
+  getBookedSeatsBySlot,
+} from "../services/bookingSlotService.js";
 import { removeUploadedImage } from "../middlewares/upload.js";
-import { badRequest, forbidden, notFound, unauthorized } from "../utils/AppError.js";
+import { TIME_SLOT_PATTERN } from "../config/booking.js";
+import { badRequest, conflict, forbidden, notFound, unauthorized } from "../utils/AppError.js";
+import { parseCalendarDate } from "../utils/bookingTime.js";
 import { paginationMeta, parsePagination } from "../utils/pagination.js";
 import {
   cleanString,
@@ -22,15 +27,13 @@ type PriceRange = (typeof PRICE_RANGES)[number];
 
 const DEFAULT_TOTAL_SEATS = 20;
 const MAX_TOTAL_SEATS = 2000;
-// Slot labels are 24-hour clock values, e.g. "18:30"
-const SLOT_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const buildSlug = (name: string): string =>
   `${slugify(name) || "restaurant"}-${Date.now().toString(36)}`;
 
 const parseSlots = (value: unknown): string[] => {
   const slots = toStringArray(value);
-  const invalid = slots.filter((slot) => !SLOT_PATTERN.test(slot));
+  const invalid = slots.filter((slot) => !TIME_SLOT_PATTERN.test(slot));
   if (invalid.length > 0) {
     throw badRequest(
       `availableSlots must use 24h HH:MM format (invalid: ${invalid.join(", ")})`,
@@ -61,8 +64,8 @@ export const getRestaurant = async (
   const prices = firstStringArray(req.query.priceRange).map((p) => p.trim()).filter(Boolean);
   const sort = firstString(req.query.sort);
 
-  // Only admin-approved restaurants are ever public
-  const filter: Record<string, unknown> = { status: "approved" };
+  // Only admin-approved, non-deleted restaurants are ever public
+  const filter: Record<string, unknown> = { status: "approved", deletedAt: null };
 
   // Escape user input before it reaches $regex
   if (search) {
@@ -125,6 +128,7 @@ export const getFeaturedRestaurant = async (
   const restaurants = await Restaurant.find({
     status: "approved",
     featured: true,
+    deletedAt: null,
   })
     .sort({ rating: -1, reviewCount: -1 })
     .limit(6);
@@ -152,6 +156,7 @@ export const getRestaurantBySlug = async (
   const restaurant = await Restaurant.findOne({
     slug,
     status: "approved",
+    deletedAt: null,
   }).populate("owner", "name email");
 
   if (!restaurant) {
@@ -179,9 +184,9 @@ export const getRestaurantAvailability = async (
     throw badRequest("date query param is required (e.g. ?date=2026-10-15)");
   }
 
-  const requestedDate = new Date(dateParam);
-  if (Number.isNaN(requestedDate.getTime())) {
-    throw badRequest("Invalid date");
+  const parsedDate = parseCalendarDate(dateParam);
+  if (!parsedDate) {
+    throw badRequest("date must be a valid calendar date in YYYY-MM-DD format");
   }
 
   const requestedGuests = Number(firstString(req.query.guests) ?? 1);
@@ -189,38 +194,26 @@ export const getRestaurantAvailability = async (
     ? requestedGuests
     : 1;
 
-  const restaurant = await Restaurant.findById(id);
+  const restaurant = await Restaurant.findOne({
+    _id: id,
+    status: "approved",
+    deletedAt: null,
+  });
+
   if (!restaurant) {
     throw notFound("Restaurant not found");
   }
 
-  const dayStart = new Date(requestedDate);
-  dayStart.setUTCHours(0, 0, 0, 0);
-  const dayEnd = new Date(requestedDate);
-  dayEnd.setUTCHours(23, 59, 59, 999);
-
-  // Seats already booked per slot, in one DB round-trip
-  const bookedPerSlot = await Booking.aggregate<{
-    _id: string;
-    bookedSeats: number;
-  }>([
-    {
-      $match: {
-        restaurant: restaurant._id,
-        date: { $gte: dayStart, $lte: dayEnd },
-        status: { $in: ["pending", "confirmed"] },
-      },
-    },
-    {
-      $group: {
-        _id: "$timeSlot",
-        bookedSeats: { $sum: "$guests" },
-      },
-    },
-  ]);
-
-  const bookedMap = new Map(
-    bookedPerSlot.map(({ _id, bookedSeats }) => [_id, bookedSeats]),
+  // Seed any missing slot counters from existing bookings, then read the
+  // atomic counters so availability matches what booking creation will allow.
+  await ensureBookingSlotsForDate(
+    restaurant._id,
+    parsedDate.dateKey,
+    restaurant.availableSlots,
+  );
+  const bookedMap = await getBookedSeatsBySlot(
+    restaurant._id,
+    parsedDate.dateKey,
   );
 
   const slots = restaurant.availableSlots.map((time) => {
@@ -236,7 +229,7 @@ export const getRestaurantAvailability = async (
 
   res.status(200).json({
     success: true,
-    date: dateParam,
+    date: parsedDate.dateKey,
     totalSeats: restaurant.totalSeats,
     guests: guestCount,
     slots,
@@ -254,7 +247,10 @@ export const getMyRestaurants = async (
 ): Promise<void> => {
   if (!req.user) throw unauthorized();
 
-  const restaurants = await Restaurant.find({ owner: req.user._id }).sort({
+  const restaurants = await Restaurant.find({
+    owner: req.user._id,
+    deletedAt: null,
+  }).sort({
     createdAt: -1,
   });
 
@@ -349,8 +345,12 @@ export const updateRestaurant = async (
 ): Promise<void> => {
   if (!req.user) throw unauthorized();
 
-  const { id } = req.params;
-  const restaurant = await Restaurant.findById(id);
+  const id = firstString(req.params.id);
+  if (!id || !Types.ObjectId.isValid(id)) {
+    throw badRequest("Invalid restaurant id");
+  }
+
+  const restaurant = await Restaurant.findOne({ _id: id, deletedAt: null });
 
   if (!restaurant) {
     throw notFound("Restaurant not found");
@@ -458,7 +458,7 @@ export const updateRestaurant = async (
   });
 };
 
-// @desc  Delete own restaurant (and its bookings/reviews)
+// @desc  Soft-delete own restaurant while retaining booking/review history
 // DELETE /api/restaurants/:id
 // @access Owner
 export const deleteRestaurant = async (
@@ -467,8 +467,12 @@ export const deleteRestaurant = async (
 ): Promise<void> => {
   if (!req.user) throw unauthorized();
 
-  const { id } = req.params;
-  const restaurant = await Restaurant.findById(id);
+  const id = firstString(req.params.id);
+  if (!id || !Types.ObjectId.isValid(id)) {
+    throw badRequest("Invalid restaurant id");
+  }
+
+  const restaurant = await Restaurant.findOne({ _id: id, deletedAt: null });
 
   if (!restaurant) {
     throw notFound("Restaurant not found");
@@ -479,19 +483,40 @@ export const deleteRestaurant = async (
     throw forbidden("Not authorised to delete this restaurant");
   }
 
-  // Deleting a venue removes everything that cannot exist without it, so the
-  // database is left with no bookings or reviews pointing at a missing venue.
-  await Promise.all([
-    Booking.deleteMany({ restaurant: restaurant._id }),
-    Review.deleteMany({ restaurant: restaurant._id }),
-  ]);
+  const now = new Date();
+  const todayStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
 
-  const imageUrl = restaurant.image;
-  await restaurant.deleteOne();
-  await removeUploadedImage(imageUrl);
+  // Deleting a venue with live reservations would leave diners with nowhere
+  // to go. The owner must cancel/complete those bookings first.
+  const upcomingBookings = await Booking.countDocuments({
+    restaurant: restaurant._id,
+    status: { $in: ["pending", "confirmed"] },
+    deletedAt: null,
+    $or: [
+      { startsAt: { $gt: now } },
+      { startsAt: { $exists: false }, date: { $gte: todayStart } },
+      { startsAt: null, date: { $gte: todayStart } },
+    ],
+  });
+
+  if (upcomingBookings > 0) {
+    throw conflict(
+      `This restaurant has ${upcomingBookings} upcoming booking(s). Cancel them before deleting the restaurant.`,
+    );
+  }
+
+  // Soft delete: the venue disappears from public/owner queries, but its
+  // bookings and reviews stay intact for diners and admin history. The image
+  // is kept so a future restore does not lose the cover.
+  restaurant.deletedAt = now;
+  restaurant.deletedBy = req.user._id as Types.ObjectId;
+  restaurant.deletionReason = "Deleted by owner";
+  await restaurant.save();
 
   res.status(200).json({
     success: true,
-    message: "Restaurant deleted successfully",
+    message: "Restaurant deleted successfully. Booking and review history has been retained.",
   });
 };

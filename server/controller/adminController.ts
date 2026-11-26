@@ -1,4 +1,5 @@
 import type { Response } from "express";
+import { Types } from "mongoose";
 import type { AuthRequest } from "../middlewares/auth.js";
 import { Restaurant } from "../models/Restaurant.js";
 import { Booking } from "../models/Booking.js";
@@ -30,7 +31,7 @@ export const getAllRestaurantsAdmin = async (
   res: Response,
 ): Promise<void> => {
   const status = firstString(req.query.status);
-  const filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = { deletedAt: null };
 
   if (status && RESTAURANT_STATUSES.includes(status as (typeof RESTAURANT_STATUSES)[number])) {
     filter.status = status;
@@ -63,14 +64,18 @@ export const updateRestaurantStatus = async (
   req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  const { id } = req.params;
+  const id = firstString(req.params.id);
   const status = cleanString(req.body?.status);
+
+  if (!id || !Types.ObjectId.isValid(id)) {
+    throw badRequest("Invalid restaurant id");
+  }
 
   if (!["approved", "rejected"].includes(status)) {
     throw badRequest('status must be "approved" or "rejected"');
   }
 
-  const restaurant = await Restaurant.findById(id);
+  const restaurant = await Restaurant.findOne({ _id: id, deletedAt: null });
   if (!restaurant) {
     throw notFound("Restaurant not found");
   }
@@ -93,7 +98,7 @@ export const getAllBookingsAdmin = async (
   res: Response,
 ): Promise<void> => {
   const status = firstString(req.query.status);
-  const filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = { deletedAt: null };
 
   if (status && BOOKING_STATUSES.includes(status as (typeof BOOKING_STATUSES)[number])) {
     filter.status = status;
@@ -170,15 +175,17 @@ export const getAdminStats = async (
   // and the newest bookings the dashboard table needs.
   const [restaurantRows, bookingRows, userRows, latestBookings] = await Promise.all([
     Restaurant.aggregate<StatusCount>([
+      { $match: { deletedAt: null } },
       { $group: { _id: "$status", count: { $sum: 1 } } },
     ]),
     Booking.aggregate<StatusCount>([
+      { $match: { deletedAt: null } },
       { $group: { _id: "$status", count: { $sum: 1 } } },
     ]),
     User.aggregate<StatusCount>([
       { $group: { _id: "$role", count: { $sum: 1 } } },
     ]),
-    Booking.find()
+    Booking.find({ deletedAt: null })
       .sort({ createdAt: -1 })
       .limit(5)
       .populate("restaurant", "name slug")
