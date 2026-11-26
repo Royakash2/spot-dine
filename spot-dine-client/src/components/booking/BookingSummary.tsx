@@ -1,5 +1,6 @@
 import { Calendar, Users, Clock, MapPin } from "lucide-react";
 import { formatCalendarDate, formatTimeSlot } from "../../lib/date.ts";
+import { CANCELLATION_CUTOFF_HOURS } from "../../lib/bookingPolicy.ts";
 import type { Restaurant } from "../../types.ts";
 
 interface BookingSummaryProps {
@@ -63,8 +64,8 @@ export default function BookingSummary({ restaurant, date, slot, guests }: Booki
             <div className="space-y-2">
                 <h5 className="text-[10px] font-medium tracking-wider text-primary uppercase">CANCELLATION POLICY</h5>
                 <p className="text-xs text-black/55 leading-relaxed">
-                    We hold reservations for a maximum of 15 minutes. Cancellations or changes can be made free of charge up to 24 hours in
-                    advance.
+                    We hold reservations for a maximum of 15 minutes. Cancellations or changes can be made free of charge up to{" "}
+                    {CANCELLATION_CUTOFF_HOURS} hours in advance.
                 </p>
             </div>
         </div>

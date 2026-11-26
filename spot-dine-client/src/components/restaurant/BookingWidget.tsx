@@ -1,6 +1,7 @@
 import { Calendar, Users } from "lucide-react";
 import type { Restaurant, SlotAvailability } from "../../types.ts";
 import { formatTimeSlot, todayInputValue } from "../../lib/date.ts";
+import { CANCELLATION_CUTOFF_HOURS } from "../../lib/bookingPolicy.ts";
 
 interface BookingWidgetProps {
     restaurant: Restaurant;
@@ -152,7 +153,7 @@ export default function BookingWidget({
                 </button>
 
                 <p className="text-center text-[10px] text-black/55 mt-3 leading-relaxed">
-                    No reservation fee. Cancel for free up to 24 hours prior.
+                    No reservation fee. Cancel for free up to {CANCELLATION_CUTOFF_HOURS} hours prior.
                 </p>
             </div>
         </div>

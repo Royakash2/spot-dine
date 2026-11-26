@@ -10,6 +10,7 @@ import { CalendarIcon, UsersIcon, ClockIcon, MapPinIcon, CalendarDaysIcon, Star,
 import toast from "react-hot-toast";
 import { bookingApi, restaurantApi } from "../lib/api.ts";
 import { formatCalendarDate, formatTimeSlot, todayInputValue } from "../lib/date.ts";
+import { CANCELLATION_CUTOFF_HOURS, cancellationPolicyText, isCancellationOpen } from "../lib/bookingPolicy.ts";
 import type { Booking, BookingStatus, Restaurant } from "../types.ts";
 
 type BookingsState =
@@ -83,6 +84,13 @@ export default function Dashboard() {
     };
 
     const handleCancelBooking = async (booking: Booking) => {
+        if (!isCancellationOpen(booking)) {
+            toast.error(
+                `Cancellations close ${CANCELLATION_CUTOFF_HOURS} hours before the reservation.`,
+            );
+            return;
+        }
+
         if (!window.confirm("Are you sure you want to cancel this booking?")) {
             return;
         }
@@ -97,7 +105,12 @@ export default function Dashboard() {
                           ...previous,
                           bookings: previous.bookings.map((item) =>
                               item._id === booking._id
-                                  ? { ...item, status: "cancelled" as const }
+                                  ? {
+                                        ...item,
+                                        status: "cancelled" as const,
+                                        canCancel: false,
+                                        cancellationDeadline: null,
+                                    }
                                   : item,
                           ),
                       }
@@ -152,7 +165,10 @@ export default function Dashboard() {
                     <div className="space-y-10">
                         {/* Upcoming Reservations */}
                         <div className="space-y-4">
-                            <h3 className="font-display text-lg font-medium text-primary">Upcoming Bookings</h3>
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                                <h3 className="font-display text-lg font-medium text-primary">Upcoming Bookings</h3>
+                                <p className="text-[10px] text-black/45">{cancellationPolicyText}</p>
+                            </div>
 
                             {loadingBookings ? (
                                 <div className="bg-white border border-outline-variant/10 p-12 text-center flex justify-center">
@@ -247,10 +263,19 @@ export default function Dashboard() {
                                             <div className="flex gap-3 w-full md:w-auto justify-end">
                                                 <button
                                                     onClick={() => handleCancelBooking(b)}
-                                                    disabled={cancellingId === b._id}
-                                                    className="px-5 py-2.5 text-[10px] font-medium tracking-widest uppercase text-error hover:bg-error-container/20 border border-outline-variant/40 rounded-sm cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-wait"
+                                                    disabled={cancellingId === b._id || !isCancellationOpen(b)}
+                                                    title={
+                                                        isCancellationOpen(b)
+                                                            ? undefined
+                                                            : `Cancellations close ${CANCELLATION_CUTOFF_HOURS} hours before the reservation.`
+                                                    }
+                                                    className="px-5 py-2.5 text-[10px] font-medium tracking-widest uppercase text-error hover:bg-error-container/20 border border-outline-variant/40 rounded-sm cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                                 >
-                                                    {cancellingId === b._id ? "Cancelling..." : "Cancel"}
+                                                    {cancellingId === b._id
+                                                        ? "Cancelling..."
+                                                        : isCancellationOpen(b)
+                                                          ? "Cancel"
+                                                          : "Cancellation closed"}
                                                 </button>
                                             </div>
                                         </div>
