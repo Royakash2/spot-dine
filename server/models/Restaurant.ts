@@ -19,6 +19,9 @@ export interface IRestaurant extends Document {
   owner: Types.ObjectId;
   status: "pending" | "approved" | "rejected";
   totalSeats: number;
+  deletedAt?: Date | null;
+  deletedBy?: Types.ObjectId | null;
+  deletionReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -51,6 +54,11 @@ const RestaurantSchema = new Schema<IRestaurant>(
       default: "pending",
     },
     totalSeats: { type: Number, required: true, default: 20 },
+    // Deleting a venue keeps its bookings and reviews for history. Public and
+    // owner-facing queries filter this field out.
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    deletionReason: { type: String, default: "" },
   },
   {
     timestamps: true,

@@ -8,6 +8,9 @@ export interface IReview extends Document {
   rating: number;
   comment: string;
   visitedDate: Date;
+  deletedAt?: Date | null;
+  deletedBy?: Types.ObjectId | null;
+  deletionReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,6 +49,11 @@ const ReviewSchema = new Schema<IReview>(
       type: Date,
       required: true,
     },
+    // Soft delete keeps the review record for moderation/audit history while
+    // removing it from public lists and rating calculations.
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    deletionReason: { type: String, default: "" },
   },
   {
     timestamps: true,

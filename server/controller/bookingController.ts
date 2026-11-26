@@ -1,10 +1,23 @@
 import type { Response } from "express";
-import mongoose, { Types, type ClientSession } from "mongoose";
+import { Types, type HydratedDocument } from "mongoose";
 import type { AuthRequest } from "../middlewares/auth.js";
-import { Booking, generateBookingId } from "../models/Booking.js";
+import {
+  CANCELLATION_CUTOFF_HOURS,
+  MAX_GUESTS_PER_BOOKING,
+  MAX_TIMEZONE_OFFSET_MINUTES,
+  TIME_SLOT_PATTERN,
+  canTransitionBookingStatus,
+  isBookingStatus,
+} from "../config/booking.js";
+import { Booking, generateBookingId, type IBooking } from "../models/Booking.js";
 import { Restaurant } from "../models/Restaurant.js";
 import { Review } from "../models/Review.js";
 import { User } from "../models/User.js";
+import {
+  ensureBookingSlot,
+  releaseBookingSlot,
+  reserveBookingSlot,
+} from "../services/bookingSlotService.js";
 import {
   notifyBookingCreated,
   notifyBookingStatusChanged,
@@ -16,56 +29,95 @@ import {
   notFound,
   unauthorized,
 } from "../utils/AppError.js";
+import {
+  canCustomerCancelBooking,
+  computeStartsAt,
+  formatDateKey,
+  getCancellationDeadline,
+  parseCalendarDate,
+} from "../utils/bookingTime.js";
+import { isDuplicateKeyError } from "../utils/mongo.js";
 import { paginationMeta, parsePagination } from "../utils/pagination.js";
 import { cleanString, firstString } from "../utils/text.js";
 
-const SLOT_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
-const MAX_GUESTS_PER_BOOKING = 20;
-
-const MAX_TIMEZONE_OFFSET_MINUTES = 14 * 60;
+const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
 
 // The client sends `new Date().getTimezoneOffset()` so "today" and "has this
 // slot passed" are evaluated against the diner's calendar, not the server's
-// UTC clock. The offset only affects validation; the stored date stays as the
-// calendar day the diner picked.
+// UTC clock. The offset also becomes part of the booking so the cancellation
+// cutoff and auto-complete job use the same instant later.
 const parseTimezoneOffset = (value: unknown): number => {
   if (value === undefined || value === null || value === "") return 0;
 
   const offset = Number(value);
-  if (!Number.isInteger(offset) || Math.abs(offset) > MAX_TIMEZONE_OFFSET_MINUTES) {
+  if (
+    !Number.isInteger(offset) ||
+    Math.abs(offset) > MAX_TIMEZONE_OFFSET_MINUTES
+  ) {
     throw badRequest("timezoneOffset must be the client's UTC offset in minutes");
   }
 
   return offset;
 };
 
-// dayStart is UTC midnight of the chosen calendar day and timeSlot is a wall
-// clock time in the diner's timezone, so shift the wall clock by the offset to
-// get the real UTC instant.
-const isSlotInThePast = (
-  dayStart: Date,
+const getIdempotencyKey = (req: AuthRequest): string | undefined => {
+  const key =
+    cleanString(req.get("Idempotency-Key")) ||
+    cleanString(req.body?.idempotencyKey);
+
+  if (!key) return undefined;
+
+  if (key.length > MAX_IDEMPOTENCY_KEY_LENGTH) {
+    throw badRequest(
+      `idempotencyKey must be ${MAX_IDEMPOTENCY_KEY_LENGTH} characters or fewer`,
+    );
+  }
+
+  return key;
+};
+
+const populateBooking = async (
+  booking: HydratedDocument<IBooking>,
+): Promise<HydratedDocument<IBooking>> => {
+  await booking.populate("restaurant", "name slug location image cuisine priceRange");
+  await booking.populate("user", "name email phone");
+  return booking;
+};
+
+const toCustomerBooking = (booking: HydratedDocument<IBooking>) => ({
+  ...booking.toObject(),
+  canCancel: canCustomerCancelBooking(booking),
+  cancellationDeadline: getCancellationDeadline(booking)?.toISOString() ?? null,
+});
+
+const sendExistingBooking = async (
+  booking: HydratedDocument<IBooking>,
+  res: Response,
+): Promise<void> => {
+  await populateBooking(booking);
+  res.status(200).json({
+    success: true,
+    message: "Booking already created",
+    booking: toCustomerBooking(booking),
+  });
+};
+
+// Email is a side effect, and releasing a counter must not turn a successful
+// cancellation into an error response.
+const safeReleaseSlot = async (
+  restaurantId: Types.ObjectId,
+  dateKey: string,
   timeSlot: string,
-  timezoneOffset: number,
-): boolean => {
-  const match = SLOT_PATTERN.exec(timeSlot);
-  if (!match) return false;
-
-  const slotMoment = new Date(dayStart.getTime());
-  slotMoment.setUTCHours(Number(match[1]), Number(match[2]), 0, 0);
-
-  return slotMoment.getTime() + timezoneOffset * 60_000 <= Date.now();
-};
-
-const startOfUtcDay = (date: Date): Date => {
-  const copy = new Date(date);
-  copy.setUTCHours(0, 0, 0, 0);
-  return copy;
-};
-
-const endOfUtcDay = (date: Date): Date => {
-  const copy = new Date(date);
-  copy.setUTCHours(23, 59, 59, 999);
-  return copy;
+  guests: number,
+): Promise<void> => {
+  try {
+    await releaseBookingSlot(restaurantId, dateKey, timeSlot, guests);
+  } catch (error) {
+    console.error(
+      "[bookings] failed to release slot capacity:",
+      error instanceof Error ? error.message : error,
+    );
+  }
 };
 
 // @desc  Create a new booking
@@ -85,7 +137,13 @@ export const createBooking = async (
   const guests = Number(body.guests);
 
   // --- 1. Validate required fields ---
-  if (!restaurantId || !dateParam || !timeSlot || body.guests === undefined || body.guests === "") {
+  if (
+    !restaurantId ||
+    !dateParam ||
+    !timeSlot ||
+    body.guests === undefined ||
+    body.guests === ""
+  ) {
     throw badRequest("restaurantId, date, timeSlot, and guests are required");
   }
 
@@ -93,7 +151,7 @@ export const createBooking = async (
     throw badRequest("Invalid restaurantId");
   }
 
-  if (!SLOT_PATTERN.test(timeSlot)) {
+  if (!TIME_SLOT_PATTERN.test(timeSlot)) {
     throw badRequest("timeSlot must be a 24h HH:MM value");
   }
 
@@ -107,25 +165,32 @@ export const createBooking = async (
     );
   }
 
-  const requestedDate = new Date(dateParam);
-  if (Number.isNaN(requestedDate.getTime())) {
-    throw badRequest("Invalid booking date");
+  const parsedDate = parseCalendarDate(dateParam);
+  if (!parsedDate) {
+    throw badRequest("date must be a valid calendar date in YYYY-MM-DD format");
   }
 
   const timezoneOffset = parseTimezoneOffset(body.timezoneOffset);
+  const startsAt = computeStartsAt(parsedDate.date, timeSlot, timezoneOffset);
+  if (!startsAt) {
+    throw badRequest("timeSlot must be a 24h HH:MM value");
+  }
 
-  const dayStart = startOfUtcDay(requestedDate);
-  const dayEnd = endOfUtcDay(requestedDate);
   // The diner's current calendar day, measured from their local wall clock.
-  const todayStart = startOfUtcDay(
-    new Date(Date.now() - timezoneOffset * 60_000),
+  const dinerNow = new Date(Date.now() - timezoneOffset * 60_000);
+  const todayStart = new Date(
+    Date.UTC(
+      dinerNow.getUTCFullYear(),
+      dinerNow.getUTCMonth(),
+      dinerNow.getUTCDate(),
+    ),
   );
 
-  if (dayStart < todayStart) {
+  if (parsedDate.dayStart < todayStart) {
     throw badRequest("Cannot book a date in the past");
   }
 
-  if (isSlotInThePast(dayStart, timeSlot, timezoneOffset)) {
+  if (startsAt.getTime() <= Date.now()) {
     throw badRequest(`The ${timeSlot} slot has already passed for this date`);
   }
 
@@ -133,6 +198,7 @@ export const createBooking = async (
   const restaurant = await Restaurant.findOne({
     _id: restaurantId,
     status: "approved",
+    deletedAt: null,
   });
 
   if (!restaurant) {
@@ -144,12 +210,80 @@ export const createBooking = async (
     throw badRequest(`Time slot "${timeSlot}" is not offered by this restaurant`);
   }
 
-  // --- 4. Atomic capacity check and booking creation with transaction ---
+  const idempotencyKey = getIdempotencyKey(req);
+
+  // A retried request (double-click, timeout, network retry) returns the first
+  // successful booking instead of creating a second reservation.
+  if (idempotencyKey) {
+    const existing = await Booking.findOne({
+      user: user._id,
+      idempotencyKey,
+      deletedAt: null,
+    });
+
+    if (existing) {
+      await sendExistingBooking(existing, res);
+      return;
+    }
+  }
+
+  // --- 4. One active booking per diner/venue/date/slot ---
+  const duplicate = await Booking.exists({
+    user: user._id,
+    restaurant: restaurant._id,
+    date: { $gte: parsedDate.dayStart, $lte: parsedDate.dayEnd },
+    timeSlot,
+    status: { $in: ["pending", "confirmed"] },
+    deletedAt: null,
+  });
+
+  if (duplicate) {
+    throw conflict("You already have a booking at this restaurant for this time");
+  }
+
+  // --- 5. Atomic capacity reservation ---
+  const dateKey = parsedDate.dateKey;
+  const restaurantObjectId = restaurant._id as Types.ObjectId;
+
+  await ensureBookingSlot(restaurantObjectId, dateKey, timeSlot);
+
+  const reservation = await reserveBookingSlot(
+    restaurantObjectId,
+    dateKey,
+    timeSlot,
+    guests,
+    restaurant.totalSeats,
+  );
+
+  if (!reservation.reserved) {
+    // Another request with the same idempotency key may have won the race.
+    if (idempotencyKey) {
+      const existing = await Booking.findOne({
+        user: user._id,
+        idempotencyKey,
+        deletedAt: null,
+      });
+
+      if (existing) {
+        await sendExistingBooking(existing, res);
+        return;
+      }
+    }
+
+    const availableSeats = Math.max(0, restaurant.totalSeats - reservation.booked);
+    throw conflict(
+      `Not enough seats. Only ${availableSeats} seat(s) available for this slot.`,
+      { availableSeats },
+    );
+  }
+
   const bookingPayload = {
-    bookingId: generateBookingId(),
     restaurant: restaurant._id,
     user: user._id,
-    date: requestedDate,
+    date: parsedDate.date,
+    dateKey,
+    startsAt,
+    timezoneOffsetMinutes: timezoneOffset,
     timeSlot,
     guests,
     occasion: cleanString(body.occasion),
@@ -158,84 +292,67 @@ export const createBooking = async (
     guestPhone: cleanString(body.phone) || user.phone || "",
     specialRequests: cleanString(body.specialRequests),
     status: "pending" as const,
+    ...(idempotencyKey ? { idempotencyKey } : {}),
   };
 
-  const executeBooking = async (session?: ClientSession) => {
-    const duplicate = await Booking.exists({
-      user: user._id,
-      restaurant: restaurant._id,
-      date: { $gte: dayStart, $lte: dayEnd },
-      timeSlot,
-      status: { $in: ["pending", "confirmed"] },
-    }).session(session ?? null);
+  const createBookingDocument = async (): Promise<HydratedDocument<IBooking>> => {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await Booking.create({
+          ...bookingPayload,
+          bookingId: generateBookingId(),
+        });
+      } catch (error) {
+        if (isDuplicateKeyError(error, "bookingId") && attempt < 2) {
+          continue;
+        }
+        throw error;
+      }
+    }
 
-    if (duplicate) {
+    throw conflict(
+      "Could not generate a unique booking reference. Please try again.",
+    );
+  };
+
+  let booking: HydratedDocument<IBooking> | null = null;
+
+  try {
+    booking = await createBookingDocument();
+  } catch (error) {
+    await safeReleaseSlot(
+      restaurantObjectId,
+      dateKey,
+      timeSlot,
+      guests,
+    );
+
+    if (idempotencyKey && isDuplicateKeyError(error, "idempotencyKey")) {
+      const existing = await Booking.findOne({
+        user: user._id,
+        idempotencyKey,
+        deletedAt: null,
+      });
+
+      if (existing) {
+        await sendExistingBooking(existing, res);
+        return;
+      }
+    }
+
+    if (isDuplicateKeyError(error, "user")) {
       throw conflict("You already have a booking at this restaurant for this time");
     }
 
-    const bookedSeatsResult = await Booking.aggregate<{ totalBooked: number }>([
-      {
-        $match: {
-          restaurant: restaurant._id,
-          timeSlot,
-          date: { $gte: dayStart, $lte: dayEnd },
-          status: { $in: ["pending", "confirmed"] },
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          totalBooked: { $sum: "$guests" },
-        },
-      },
-    ]).session(session ?? null);
-
-    const alreadyBooked = bookedSeatsResult[0]?.totalBooked ?? 0;
-    const availableSeats = Math.max(0, restaurant.totalSeats - alreadyBooked);
-
-    if (guests > availableSeats) {
-      throw conflict(
-        `Not enough seats. Only ${availableSeats} seat(s) available for this slot.`,
-        { availableSeats },
-      );
-    }
-
-    if (session) {
-      const [created] = await Booking.create([bookingPayload], { session });
-      return created;
-    }
-
-    return await Booking.create(bookingPayload);
-  };
-
-  let booking;
-  const session = await mongoose.startSession();
-
-  try {
-    await session.withTransaction(async () => {
-      booking = await executeBooking(session);
-    });
-  } catch (error: any) {
-    // Standalone MongoDB instances (e.g. without replica set) do not support transactions.
-    // Fall back to direct atomic execution if transactions are unsupported.
-    if (
-      error?.message?.includes("Transaction numbers are only allowed on a replica set member or mongos") ||
-      error?.code === 20
-    ) {
-      booking = await executeBooking();
-    } else {
-      throw error;
-    }
-  } finally {
-    await session.endSession();
+    throw error;
   }
 
   if (!booking) {
+    await safeReleaseSlot(restaurantObjectId, dateKey, timeSlot, guests);
     throw conflict("Unable to complete reservation. Please try again.");
   }
 
-  await (booking as any).populate("restaurant", "name slug location");
-  await (booking as any).populate("user", "name email");
+  await populateBooking(booking);
 
   const owner = await User.findById(restaurant.owner).select("name email");
   void notifyBookingCreated({
@@ -256,7 +373,7 @@ export const createBooking = async (
   res.status(201).json({
     success: true,
     message: "Booking created successfully",
-    booking,
+    booking: toCustomerBooking(booking),
   });
 };
 
@@ -270,24 +387,29 @@ export const getUserBookings = async (
   const user = req.user;
   if (!user) throw unauthorized();
 
-  const bookings = await Booking.find({ user: user._id })
+  const bookings = await Booking.find({ user: user._id, deletedAt: null })
     .populate("restaurant", "name slug location image cuisine priceRange")
-    .sort({ date: -1 });
+    .sort({ date: -1, timeSlot: -1 });
 
   // Tell the client which completed bookings already have a review, so it
   // doesn't offer "Leave Review" again (the create endpoint would return 409).
   const reviewedBookingIds = await Review.distinct("booking", {
     user: user._id,
     booking: { $in: bookings.map((booking) => booking._id) },
+    deletedAt: null,
   });
   const reviewed = new Set(reviewedBookingIds.map((id) => String(id)));
 
   res.status(200).json({
     success: true,
     count: bookings.length,
+    cancellationCutoffHours: CANCELLATION_CUTOFF_HOURS,
     bookings: bookings.map((booking) => ({
       ...booking.toObject(),
       hasReview: reviewed.has(String(booking._id)),
+      canCancel: canCustomerCancelBooking(booking),
+      cancellationDeadline:
+        getCancellationDeadline(booking)?.toISOString() ?? null,
     })),
   });
 };
@@ -307,7 +429,7 @@ export const cancelBooking = async (
     throw badRequest("Invalid booking id");
   }
 
-  const booking = await Booking.findById(id);
+  const booking = await Booking.findOne({ _id: id, deletedAt: null });
 
   if (!booking) {
     throw notFound("Booking not found");
@@ -317,7 +439,8 @@ export const cancelBooking = async (
   const isAdmin = user.role === "admin";
 
   const restaurant = await Restaurant.findById(booking.restaurant);
-  const isRestaurantOwner = restaurant?.owner.toString() === user._id.toString();
+  const isRestaurantOwner =
+    restaurant?.owner.toString() === user._id.toString();
 
   if (!isCustomer && !isRestaurantOwner && !isAdmin) {
     throw forbidden("Not authorised to cancel this booking");
@@ -331,8 +454,57 @@ export const cancelBooking = async (
     throw badRequest("Completed bookings cannot be cancelled");
   }
 
-  booking.status = "cancelled";
-  await booking.save();
+  if (!canTransitionBookingStatus(booking.status, "cancelled")) {
+    throw badRequest(
+      `Booking cannot be cancelled — current status is "${booking.status}"`,
+    );
+  }
+
+  const isPrivileged = Boolean(isRestaurantOwner || isAdmin);
+
+  // Diners get the published 24-hour window. Owners/admins can cancel a
+  // reservation at any time when the restaurant needs to close or re-plan.
+  if (isCustomer && !isPrivileged && !canCustomerCancelBooking(booking)) {
+    throw badRequest(
+      `Bookings can only be cancelled at least ${CANCELLATION_CUTOFF_HOURS} hours before the reservation time.`,
+    );
+  }
+
+  const dateKey = booking.dateKey ?? formatDateKey(booking.date);
+
+  // Seed the counter before changing status, so its first value includes this
+  // booking and the release below leaves the correct remaining total.
+  await ensureBookingSlot(booking.restaurant, dateKey, booking.timeSlot);
+
+  // The conditional filter is the concurrency guard: if two cancel requests
+  // arrive together, only the first transitions the booking and releases the
+  // seats. The second sees no matching document and does not double-release.
+  const cancelledBooking = await Booking.findOneAndUpdate(
+    {
+      _id: booking._id,
+      deletedAt: null,
+      status: { $in: ["pending", "confirmed"] },
+    },
+    {
+      $set: {
+        status: "cancelled",
+        cancelledAt: new Date(),
+        cancelledBy: user._id,
+      },
+    },
+    { new: true },
+  );
+
+  if (!cancelledBooking) {
+    throw badRequest("Booking is no longer active and cannot be cancelled");
+  }
+
+  await safeReleaseSlot(
+    booking.restaurant as Types.ObjectId,
+    dateKey,
+    booking.timeSlot,
+    booking.guests,
+  );
 
   const [diner, owner] = await Promise.all([
     User.findById(booking.user).select("name email"),
@@ -340,17 +512,17 @@ export const cancelBooking = async (
   ]);
 
   void notifyBookingStatusChanged({
-    bookingId: booking.bookingId,
+    bookingId: cancelledBooking.bookingId,
     restaurantName: restaurant?.name ?? "the restaurant",
-    date: booking.date,
-    timeSlot: booking.timeSlot,
-    guests: booking.guests,
-    guestName: booking.guestName || diner?.name || "there",
-    dinerEmail: diner?.email || booking.guestEmail || user.email,
+    date: cancelledBooking.date,
+    timeSlot: cancelledBooking.timeSlot,
+    guests: cancelledBooking.guests,
+    guestName: cancelledBooking.guestName || diner?.name || "there",
+    dinerEmail: diner?.email || cancelledBooking.guestEmail || user.email,
     status: "cancelled",
     notifyOwner: isCustomer || isAdmin,
-    ...(booking.specialRequests
-      ? { specialRequests: booking.specialRequests }
+    ...(cancelledBooking.specialRequests
+      ? { specialRequests: cancelledBooking.specialRequests }
       : {}),
     ...(owner?.email ? { ownerEmail: owner.email } : {}),
   });
@@ -358,7 +530,7 @@ export const cancelBooking = async (
   res.status(200).json({
     success: true,
     message: "Booking cancelled successfully",
-    booking,
+    booking: toCustomerBooking(cancelledBooking),
   });
 };
 
@@ -392,20 +564,23 @@ export const getRestaurantBookings = async (
     throw forbidden("Not authorised to view this restaurant's bookings");
   }
 
-  const filter: Record<string, unknown> = { restaurant: restaurant._id };
+  const filter: Record<string, unknown> = {
+    restaurant: restaurant._id,
+    deletedAt: null,
+  };
 
-  if (status && ["pending", "confirmed", "completed", "cancelled"].includes(status)) {
+  if (status && isBookingStatus(status)) {
     filter.status = status;
   }
 
   if (date) {
-    const requestedDate = new Date(date);
-    if (Number.isNaN(requestedDate.getTime())) {
-      throw badRequest("Invalid date filter");
+    const parsedDate = parseCalendarDate(date);
+    if (!parsedDate) {
+      throw badRequest("date must be a valid calendar date in YYYY-MM-DD format");
     }
     filter.date = {
-      $gte: startOfUtcDay(requestedDate),
-      $lte: endOfUtcDay(requestedDate),
+      $gte: parsedDate.dayStart,
+      $lte: parsedDate.dayEnd,
     };
   }
 
@@ -436,7 +611,6 @@ export const confirmBooking = async (
   res: Response,
 ): Promise<void> => {
   await changeBookingStatus(req, res, {
-    from: "pending",
     to: "confirmed",
     message: "Booking confirmed successfully",
   });
@@ -450,7 +624,6 @@ export const completeBooking = async (
   res: Response,
 ): Promise<void> => {
   await changeBookingStatus(req, res, {
-    from: "confirmed",
     to: "completed",
     message: "Booking marked as completed",
   });
@@ -461,7 +634,6 @@ const changeBookingStatus = async (
   req: AuthRequest,
   res: Response,
   transition: {
-    from: "pending" | "confirmed";
     to: "confirmed" | "completed";
     message: string;
   },
@@ -474,7 +646,7 @@ const changeBookingStatus = async (
     throw badRequest("Invalid booking id");
   }
 
-  const booking = await Booking.findById(id);
+  const booking = await Booking.findOne({ _id: id, deletedAt: null });
 
   if (!booking) {
     throw notFound("Booking not found");
@@ -490,36 +662,58 @@ const changeBookingStatus = async (
     throw forbidden(`Not authorised to ${transition.to} this booking`);
   }
 
-  if (booking.status !== transition.from) {
+  if (!canTransitionBookingStatus(booking.status, transition.to)) {
     throw badRequest(
       `Booking cannot be ${transition.to} — current status is "${booking.status}"`,
     );
   }
 
-  booking.status = transition.to;
-  await booking.save();
+  // Match the status we just read so a concurrent confirm/complete/cancel
+  // cannot apply a second, conflicting transition.
+  const updatedBooking = await Booking.findOneAndUpdate(
+    {
+      _id: booking._id,
+      deletedAt: null,
+      status: booking.status,
+    },
+    {
+      $set: {
+        status: transition.to,
+        ...(transition.to === "completed"
+          ? { completedAt: new Date() }
+          : {}),
+      },
+    },
+    { new: true },
+  );
 
-  const diner = await User.findById(booking.user).select("name email");
-  await booking.populate("user", "name email");
-  await booking.populate("restaurant", "name slug");
+  if (!updatedBooking) {
+    throw badRequest(
+      `Booking cannot be ${transition.to} — its status changed. Please refresh.`,
+    );
+  }
+
+  const diner = await User.findById(updatedBooking.user).select("name email");
+  await updatedBooking.populate("user", "name email");
+  await updatedBooking.populate("restaurant", "name slug");
 
   void notifyBookingStatusChanged({
-    bookingId: booking.bookingId,
+    bookingId: updatedBooking.bookingId,
     restaurantName: restaurant.name,
-    date: booking.date,
-    timeSlot: booking.timeSlot,
-    guests: booking.guests,
-    guestName: booking.guestName || diner?.name || "there",
-    dinerEmail: diner?.email || booking.guestEmail || "",
+    date: updatedBooking.date,
+    timeSlot: updatedBooking.timeSlot,
+    guests: updatedBooking.guests,
+    guestName: updatedBooking.guestName || diner?.name || "there",
+    dinerEmail: diner?.email || updatedBooking.guestEmail || "",
     status: transition.to,
-    ...(booking.specialRequests
-      ? { specialRequests: booking.specialRequests }
+    ...(updatedBooking.specialRequests
+      ? { specialRequests: updatedBooking.specialRequests }
       : {}),
   });
 
   res.status(200).json({
     success: true,
     message: transition.message,
-    booking,
+    booking: toCustomerBooking(updatedBooking),
   });
 };
