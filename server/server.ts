@@ -12,6 +12,7 @@ import reviewRoutes from "./routes/reviewRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import { emailProvider, isEmailConfigured } from "./services/emailService.js";
+import { startBookingMaintenance } from "./services/bookingMaintenanceService.js";
 
 const requireEnv = (key: string): string => {
   const value = process.env[key]?.trim();
@@ -124,12 +125,17 @@ const start = async (): Promise<void> => {
 
   await connectDB();
 
+  // Backfill timing fields once, then complete confirmed bookings whose dining
+  // window has ended. The timer is unref'd so it never blocks shutdown.
+  const stopBookingMaintenance = await startBookingMaintenance();
+
   const server = app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
   });
 
   const shutdown = (signal: string): void => {
     console.log(`[server] ${signal} received, shutting down`);
+    stopBookingMaintenance();
 
     server.close(() => {
       void mongoose.disconnect().finally(() => process.exit(0));

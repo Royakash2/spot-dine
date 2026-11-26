@@ -12,6 +12,13 @@ import BookingForm from "../components/booking/BookingForm.tsx";
 import { bookingApi, restaurantApi } from "../lib/api.ts";
 import type { Booking, Restaurant } from "../types.ts";
 
+// A retried submit must not create a second reservation. The key stays stable
+// for this confirmation screen and is only sent with the create request.
+const createIdempotencyKey = (): string =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
 // Tagged with the slug it was fetched for, so "loading" can be derived while a
 // different restaurant is being loaded instead of resetting state in an effect.
 interface RestaurantResult {
@@ -29,6 +36,7 @@ export default function BookingConfirmation() {
     const [reloadKey, setReloadKey] = useState(0);
     const [confirming, setConfirming] = useState(false);
     const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
+    const [idempotencyKey] = useState(createIdempotencyKey);
 
     // Guest details, prefilled from the signed-in account. The user is already
     // loaded by ProtectedRoute, so the form can start from it directly.
@@ -108,6 +116,7 @@ export default function BookingConfirmation() {
                 occasion,
                 specialRequests: specialRequests.trim(),
                 timezoneOffset: new Date().getTimezoneOffset(),
+                idempotencyKey,
             });
 
             setConfirmedBooking(booking);
