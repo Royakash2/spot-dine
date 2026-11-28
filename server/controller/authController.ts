@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import jwt from "jsonwebtoken";
+import jwt, { type SignOptions } from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { User } from "../models/User.js";
 import type { IUser } from "../models/User.js";
@@ -25,14 +25,36 @@ const REGISTRATION_ROLES = ["user", "owner"] as const;
 type RegistrationRole = (typeof REGISTRATION_ROLES)[number];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 6;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_BYTES = 72;
 const MIN_PHONE_LENGTH = 6;
 const MAX_NAME_LENGTH = 80;
+const JWT_SIGN_OPTIONS: SignOptions = {
+  expiresIn: (process.env.JWT_EXPIRES_IN?.trim() ||
+    "7d") as NonNullable<SignOptions["expiresIn"]>,
+  algorithm: "HS256",
+};
+
+const validatePassword = (password: string): void => {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw badRequest(
+      `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+    );
+  }
+
+  // bcrypt only uses the first 72 bytes. Reject longer inputs instead of
+  // silently truncating them.
+  if (Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES) {
+    throw badRequest(`Password must be ${MAX_PASSWORD_BYTES} bytes or fewer`);
+  }
+};
 
 const generateToken = (id: string, tokenVersion: number): string =>
-  jwt.sign({ id, tokenVersion }, process.env.JWT_SECRET as string, {
-    expiresIn: "30d",
-  });
+  jwt.sign(
+    { id, tokenVersion },
+    process.env.JWT_SECRET as string,
+    JWT_SIGN_OPTIONS,
+  );
 
 // One shape for the user object on every auth response, so the client only
 // ever has to deal with a single contract.
@@ -68,9 +90,7 @@ const registerUser = async (req: Request, res: Response): Promise<void> => {
     throw badRequest("Please enter a valid email address");
   }
 
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    throw badRequest(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
-  }
+  validatePassword(password);
 
   if (phone && phone.length < MIN_PHONE_LENGTH) {
     throw badRequest(`Phone number must be at least ${MIN_PHONE_LENGTH} characters`);
@@ -143,7 +163,9 @@ const loginUser = async (req: Request, res: Response): Promise<void> => {
     throw badRequest("Please enter all required fields");
   }
 
-  const user = await User.findOne({ email: email.trim().toLowerCase() });
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
+    "+password",
+  );
   if (!user || !user.password) {
     throw unauthorized("Invalid email or password");
   }
@@ -245,15 +267,13 @@ const changePassword = async (req: AuthRequest, res: Response): Promise<void> =>
     throw badRequest("newPassword is required");
   }
 
-  if (newPassword.length < MIN_PASSWORD_LENGTH) {
-    throw badRequest(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
-  }
+  validatePassword(newPassword);
 
   if (currentPassword === newPassword) {
     throw badRequest("New password must be different from the current password");
   }
 
-  const user = await User.findById(req.user._id);
+  const user = await User.findById(req.user._id).select("+password");
   if (!user) {
     throw notFound("User not found");
   }
@@ -264,11 +284,15 @@ const changePassword = async (req: AuthRequest, res: Response): Promise<void> =>
   }
 
   user.password = await bcrypt.hash(newPassword, 10);
+  // Invalidate every token issued before this password change. The response
+  // carries a replacement token so the current device stays signed in.
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   await user.save();
 
   res.status(200).json({
     success: true,
-    message: "Password updated successfully",
+    message: "Password updated successfully. Other sessions have been signed out.",
+    token: generateToken(user._id.toString(), user.tokenVersion),
   });
 };
 
@@ -309,7 +333,15 @@ const forgotPassword = async (req: Request, res: Response): Promise<void> => {
       ? "Email delivery is unavailable. The password reset link was printed to the server console."
       : "If an account exists for that email, a password reset link has been sent.";
 
-  res.status(200).json({ success: true, message, emailDelivery });
+  // Never expose a provider failure that only happens for existing accounts;
+  // that would turn this endpoint into an account-enumeration oracle.
+  const publicDelivery = emailDelivery === "console" ? "console" : "sent";
+
+  res.status(200).json({
+    success: true,
+    message,
+    emailDelivery: publicDelivery,
+  });
 };
 
 // Complete a password reset
@@ -324,14 +356,12 @@ const resetPassword = async (req: Request, res: Response): Promise<void> => {
     throw badRequest("token and newPassword are required");
   }
 
-  if (newPassword.length < MIN_PASSWORD_LENGTH) {
-    throw badRequest(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
-  }
+  validatePassword(newPassword);
 
   const user = await User.findOne({
     passwordResetToken: hashToken(token),
     passwordResetExpires: { $gt: new Date() },
-  }).select("+passwordResetToken +passwordResetExpires");
+  }).select("+password +passwordResetToken +passwordResetExpires");
 
   if (!user) {
     throw badRequest("Invalid or expired password reset link");

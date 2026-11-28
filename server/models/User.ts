@@ -20,7 +20,8 @@ const UserSchema = new Schema<IUser>(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true },
-    password: { type: String, required: true, minlength: 6 },
+    // Never load the hash unless a query explicitly asks for it.
+    password: { type: String, required: true, minlength: 8, select: false },
     phone: { type: String, trim: true, minlength: 6 },
     role: { type: String, enum: ["user", "admin", "owner"], default: "user" },
     emailVerified: { type: Boolean, default: false },
@@ -36,13 +37,14 @@ const UserSchema = new Schema<IUser>(
     timestamps: true,
   },
 );
-//remove password when converting to Json
+// Remove the hash from every serialized representation, even when a caller
+// explicitly selected it for an internal check.
+const removePassword = (_doc: any, ret: any) => {
+  delete ret.password;
+  return ret;
+};
 
-UserSchema.set("toJSON", {
-  transform: (doc, ret: any) => {
-    delete ret.password;
-    return ret;
-  },
-});
+UserSchema.set("toJSON", { transform: removePassword });
+UserSchema.set("toObject", { transform: removePassword });
 
 export const User = model<IUser>("User", UserSchema);

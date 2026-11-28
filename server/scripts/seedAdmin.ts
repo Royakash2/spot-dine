@@ -21,6 +21,10 @@ const generatedPassword = providedPassword
   : randomBytes(9).toString("base64url"); // 12 URL-safe characters
 
 const run = async () => {
+  if (providedPassword && providedPassword.length < 8) {
+    throw new Error("ADMIN_PASSWORD must be at least 8 characters");
+  }
+
   await connectDB();
 
   try {
