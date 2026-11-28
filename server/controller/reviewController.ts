@@ -26,6 +26,7 @@ const resolveRestaurant = async (reference: string) => {
 
   const restaurant = await Restaurant.findOne({
     ...query,
+    status: "approved",
     deletedAt: null,
   }).select("_id rating reviewCount");
 

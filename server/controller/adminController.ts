@@ -90,6 +90,55 @@ export const updateRestaurantStatus = async (
   });
 };
 
+// @desc  Feature or exclusively label a restaurant
+// PATCH /api/admin/restaurants/:id/curation
+// body  { featured?: boolean, exclusive?: boolean }
+// @access Admin
+export const updateRestaurantCuration = async (
+  req: AuthRequest,
+  res: Response,
+): Promise<void> => {
+  const id = firstString(req.params.id);
+  const { featured, exclusive } = req.body ?? {};
+
+  if (!id || !Types.ObjectId.isValid(id)) {
+    throw badRequest("Invalid restaurant id");
+  }
+
+  if (featured === undefined && exclusive === undefined) {
+    throw badRequest("Provide at least one field: featured or exclusive");
+  }
+
+  if (featured !== undefined && typeof featured !== "boolean") {
+    throw badRequest("featured must be a boolean");
+  }
+
+  if (exclusive !== undefined && typeof exclusive !== "boolean") {
+    throw badRequest("exclusive must be a boolean");
+  }
+
+  const restaurant = await Restaurant.findOne({ _id: id, deletedAt: null });
+  if (!restaurant) {
+    throw notFound("Restaurant not found");
+  }
+
+  if (featured !== undefined) {
+    restaurant.featured = featured;
+  }
+
+  if (exclusive !== undefined) {
+    restaurant.exclusive = exclusive;
+  }
+
+  await restaurant.save();
+
+  res.status(200).json({
+    success: true,
+    message: "Restaurant curation updated successfully",
+    restaurant,
+  });
+};
+
 // @desc  Get ALL bookings across all restaurants
 // GET   /api/admin/bookings?status=confirmed&page=1&limit=20
 // @access Admin

@@ -157,7 +157,7 @@ export const getRestaurantBySlug = async (
     slug,
     status: "approved",
     deletedAt: null,
-  }).populate("owner", "name email");
+  }).populate("owner", "name");
 
   if (!restaurant) {
     throw notFound("Restaurant not found");
@@ -317,8 +317,8 @@ export const createRestaurant = async (
       tags: toStringArray(req.body?.tags),
       availableSlots,
       totalSeats: seats,
-      featured: req.body?.featured === true,
-      exclusive: req.body?.exclusive === true,
+      // Curation is an admin decision. Owners cannot feature or exclusively
+      // label their own listing while submitting it for approval.
       owner: req.user._id,
       status: "pending",
     });
