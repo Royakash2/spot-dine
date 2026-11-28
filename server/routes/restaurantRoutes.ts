@@ -9,7 +9,7 @@ import {
   updateRestaurant,
   deleteRestaurant,
 } from "../controller/restaurantController.js";
-import { protect, ownerOnly } from "../middlewares/auth.js";
+import { protect, ownerOnly, verifiedEmailOnly } from "../middlewares/auth.js";
 import { uploadRestaurantImage } from "../middlewares/upload.js";
 
 const router = Router();
@@ -20,7 +20,7 @@ router.get("/featured", getFeaturedRestaurant);              // GET  /api/restau
 
 // ─── Owner routes (must come before /:slug to avoid conflict) ─────────────────
 router.get("/my", protect, ownerOnly, getMyRestaurants);     // GET  /api/restaurants/my
-router.post("/", protect, ownerOnly, uploadRestaurantImage, createRestaurant);      // POST /api/restaurants
+router.post("/", protect, ownerOnly, verifiedEmailOnly, uploadRestaurantImage, createRestaurant); // POST /api/restaurants
 
 // ─── Public routes with params ────────────────────────────────────────────────
 router.get("/:slug", getRestaurantBySlug);                   // GET  /api/restaurants/:slug

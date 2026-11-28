@@ -29,7 +29,9 @@ export const protect = async (
 
   let decoded: TokenPayload;
   try {
-    decoded = jwt.verify(token, process.env.JWT_SECRET as string) as TokenPayload;
+    decoded = jwt.verify(token, process.env.JWT_SECRET as string, {
+      algorithms: ["HS256"],
+    }) as TokenPayload;
   } catch {
     throw unauthorized("Not authorized, token failed");
   }
@@ -70,6 +72,19 @@ export const ownerOnly = (
 ): void => {
   if (req.user?.role !== "owner" && req.user?.role !== "admin") {
     throw forbidden("Only restaurant owners can access this route");
+  }
+  next();
+};
+
+// Privileged content creation requires a confirmed email address. The client
+// already shows a verification banner and can resend the link.
+export const verifiedEmailOnly = (
+  req: AuthRequest,
+  _res: Response,
+  next: NextFunction,
+): void => {
+  if (!req.user?.emailVerified) {
+    throw forbidden("Please verify your email address before continuing");
   }
   next();
 };
