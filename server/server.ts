@@ -37,16 +37,50 @@ app.use(helmet());
 app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: "1mb" }));
 
-// Brute-force protection for credential endpoints only
-const authLimiter = rateLimit({
+// Credential endpoints get separate budgets so a noisy sign-in attempt cannot
+// exhaust the email-verification or password-reset allowance.
+const limitMessage = (message: string) => ({ success: false, message });
+
+const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
+  limit: 10,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Too many attempts. Please try again in 15 minutes.",
-  },
+  message: limitMessage(
+    "Too many sign-in attempts. Please try again in 15 minutes.",
+  ),
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: limitMessage(
+    "Too many accounts created from this address. Please try again later.",
+  ),
+});
+
+const emailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: limitMessage(
+    "Too many email requests. Please try again in 15 minutes.",
+  ),
+});
+
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: limitMessage(
+    "Too many password attempts. Please try again in 15 minutes.",
+  ),
 });
 
 app.get("/", (_req, res) => {
@@ -62,12 +96,13 @@ app.get("/health", (_req, res) => {
   });
 });
 
-app.use("/api/auth/login", authLimiter);
-app.use("/api/auth/register", authLimiter);
-app.use("/api/auth/forgot-password", authLimiter);
-app.use("/api/auth/reset-password", authLimiter);
-app.use("/api/auth/verify-email", authLimiter);
-app.use("/api/auth/resend-verification", authLimiter);
+app.use("/api/auth/login", loginLimiter);
+app.use("/api/auth/register", registerLimiter);
+app.use("/api/auth/forgot-password", emailLimiter);
+app.use("/api/auth/reset-password", emailLimiter);
+app.use("/api/auth/verify-email", emailLimiter);
+app.use("/api/auth/resend-verification", emailLimiter);
+app.use("/api/auth/me/password", passwordLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/bookings", bookingRoutes);

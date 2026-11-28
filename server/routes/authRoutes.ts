@@ -14,6 +14,12 @@ import { protect } from "../middlewares/auth.js";
 
 const router = Router();
 
+// Auth responses contain tokens or account state, so never cache them.
+router.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
 router.post("/register", registerUser);                    // POST  /api/auth/register
 router.post("/login", loginUser);                          // POST  /api/auth/login
 router.post("/forgot-password", forgotPassword);           // POST  /api/auth/forgot-password
