@@ -24,6 +24,7 @@ interface AppContextType {
         role?: Extract<Role, "user" | "owner">,
     ) => Promise<void>;
     updateUser: (user: User) => void;
+    updateToken: (token: string) => void;
     logout: () => void;
 }
 
@@ -44,6 +45,11 @@ export const AppContextProvider = ({ children }: Props) => {
         setToken(nextToken);
         setUser(nextUser);
         setLoading(false);
+    }, []);
+
+    const updateToken = useCallback((nextToken: string) => {
+        persistToken(nextToken);
+        setToken(nextToken);
     }, []);
 
     const clearSession = useCallback(() => {
@@ -117,6 +123,7 @@ export const AppContextProvider = ({ children }: Props) => {
         login,
         register,
         updateUser: setUser,
+        updateToken,
         logout,
     };
 

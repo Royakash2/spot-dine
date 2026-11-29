@@ -387,8 +387,16 @@ export const authApi = {
         return data.user;
     },
 
-    async changePassword(payload: ChangePasswordPayload): Promise<{ success: true; message: string }> {
-        const { data } = await api.patch<{ success: true; message: string }>("/auth/me/password", payload);
+    async changePassword(payload: ChangePasswordPayload): Promise<{
+        success: true;
+        message: string;
+        token: string;
+    }> {
+        const { data } = await api.patch<{
+            success: true;
+            message: string;
+            token: string;
+        }>("/auth/me/password", payload);
         return data;
     },
 };

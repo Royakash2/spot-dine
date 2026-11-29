@@ -21,7 +21,7 @@ export default function ProfileSettingsModal({ isOpen, onClose }: ProfileSetting
 }
 
 function ProfileSettingsContent({ user, onClose }: { user: User; onClose: () => void }) {
-    const { updateUser } = useAppContext();
+    const { updateUser, updateToken } = useAppContext();
 
     const [activeTab, setActiveTab] = useState<"profile" | "password">("profile");
 
@@ -77,8 +77,8 @@ function ProfileSettingsContent({ user, onClose }: { user: User; onClose: () => 
             return;
         }
 
-        if (newPassword.length < 6) {
-            setPasswordError("New password must be at least 6 characters.");
+        if (newPassword.length < 8) {
+            setPasswordError("New password must be at least 8 characters.");
             return;
         }
 
@@ -98,6 +98,9 @@ function ProfileSettingsContent({ user, onClose }: { user: User; onClose: () => 
                 currentPassword,
                 newPassword,
             });
+            // The server invalidates older tokens and returns a replacement for
+            // this device.
+            updateToken(res.token);
             toast.success(res.message || "Password changed successfully!");
             setCurrentPassword("");
             setNewPassword("");
@@ -273,11 +276,11 @@ function ProfileSettingsContent({ user, onClose }: { user: User; onClose: () => 
                             <input
                                 type="password"
                                 required
-                                minLength={6}
+                                minLength={8}
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 className="w-full px-3.5 py-2.5 text-xs bg-surface border border-outline-variant/40 focus:border-primary focus:bg-white rounded-xs outline-hidden transition-colors"
-                                placeholder="At least 6 characters"
+                                placeholder="At least 8 characters"
                             />
                         </div>
 
@@ -288,7 +291,7 @@ function ProfileSettingsContent({ user, onClose }: { user: User; onClose: () => 
                             <input
                                 type="password"
                                 required
-                                minLength={6}
+                                minLength={8}
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 className="w-full px-3.5 py-2.5 text-xs bg-surface border border-outline-variant/40 focus:border-primary focus:bg-white rounded-xs outline-hidden transition-colors"
