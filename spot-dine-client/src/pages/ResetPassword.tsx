@@ -21,8 +21,8 @@ export default function ResetPassword() {
         event.preventDefault();
         if (loading) return;
 
-        if (password.length < 6) {
-            setError("Password must be at least 6 characters.");
+        if (password.length < 8) {
+            setError("Password must be at least 8 characters.");
             return;
         }
 
@@ -97,7 +97,7 @@ export default function ResetPassword() {
                                 Choose a new password
                             </h1>
                             <p className="text-sm text-black/55 leading-relaxed mb-6">
-                                Use at least 6 characters. This link expires one hour after it
+                                Use at least 8 characters. This link expires one hour after it
                                 was requested.
                             </p>
 
@@ -109,7 +109,7 @@ export default function ResetPassword() {
                                     <input
                                         type="password"
                                         required
-                                        minLength={6}
+                                        minLength={8}
                                         value={password}
                                         onChange={(event) => setPassword(event.target.value)}
                                         className="w-full pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
@@ -123,7 +123,7 @@ export default function ResetPassword() {
                                     <input
                                         type="password"
                                         required
-                                        minLength={6}
+                                        minLength={8}
                                         value={confirmPassword}
                                         onChange={(event) =>
                                             setConfirmPassword(event.target.value)

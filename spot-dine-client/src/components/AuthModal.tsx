@@ -221,6 +221,7 @@ export default function AuthModal() {
                                     <input
                                         type="password"
                                         required={!forgotMode}
+                                        minLength={!isLoginTab ? 8 : undefined}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="••••••••"
