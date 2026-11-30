@@ -162,7 +162,7 @@ export default function Search() {
             <Navbar />
 
             {/* Sub-header / Search inputs */}
-            <div className="bg-white border-b border-outline-variant/10 py-4 z-10 sticky top-16 shadow-sm">
+            <div className="bg-white border-b border-outline-variant/10 py-4 z-10 sticky top-20 ">
                 <div className="max-w-7xl mx-auto px-6 md:px-10 flex flex-col md:flex-row gap-4 items-center justify-between">
                     <form onSubmit={handleTextSubmit} className="flex flex-wrap items-center gap-3 w-full md:w-auto">
                         <div className="relative grow sm:grow-0 min-w-[200px]">
