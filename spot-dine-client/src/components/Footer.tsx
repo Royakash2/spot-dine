@@ -37,7 +37,12 @@ export default function Footer() {
                 <div className="flex flex-col gap-4">
                     <h4 className="text-xs font-medium tracking-widest text-primary uppercase">CONTACT</h4>
 
-                    <p className="text-sm text-black/55">support@example.com</p>
+                    <a
+                        href="mailto:support@spotdine.com"
+                        className="text-sm text-black/55 transition-colors hover:text-secondary"
+                    >
+                        support@spotdine.com
+                    </a>
 
                     <div className="flex gap-4 mt-2">
                         {socialLinks.map(({ icon: Icon, href }, index) => (

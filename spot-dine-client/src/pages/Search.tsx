@@ -3,7 +3,15 @@ import { useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar.tsx";
 import Footer from "../components/Footer.tsx";
 import RestaurantCard from "../components/RestaurantCard.tsx";
-import { SlidersHorizontal, Search as SearchIcon, X, Check, MapPin, SearchXIcon } from "lucide-react";
+import {
+    SlidersHorizontal,
+    Search as SearchIcon,
+    X,
+    Check,
+    MapPin,
+    SearchXIcon,
+    ChevronDown,
+} from "lucide-react";
 import { restaurantApi, type RestaurantQuery } from "../lib/api.ts";
 import type { PaginationMeta, Restaurant } from "../types.ts";
 
@@ -277,18 +285,28 @@ export default function Search() {
                             {meta?.total ?? 0} {meta?.total === 1 ? "Restaurant" : "Restaurants"} Available
                         </p>
 
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs text-black/55 tracking-wider uppercase">SORT BY:</span>
-                            <select
-                                value={sortVal}
-                                onChange={(e) => handleSortChange(e.target.value)}
-                                className="text-xs bg-transparent border border-outline-variant/30 px-3 py-1.5 focus:outline-none cursor-pointer rounded-sm"
-                            >
-                                <option value="">Default (Newest)</option>
-                                <option value="rating">Top Rated</option>
-                                <option value="price_low">Price: Low to High</option>
-                                <option value="price_high">Price: High to Low</option>
-                            </select>
+                        <div className="flex items-center gap-3">
+                            <span className="hidden text-[9px] font-medium text-black/40 tracking-[0.2em] uppercase sm:inline">
+                                Sort by
+                            </span>
+                            <div className="relative">
+                                <select
+                                    value={sortVal}
+                                    onChange={(e) => handleSortChange(e.target.value)}
+                                    aria-label="Sort restaurants"
+                                    className="cursor-pointer appearance-none rounded-sm border border-black/15 bg-white py-2 pl-3 pr-9 font-body text-[10px] font-medium tracking-[0.14em] text-black/70 uppercase transition-colors hover:border-black/30 focus:border-secondary focus:outline-none"
+                                >
+                                    <option value="">Default (Newest)</option>
+                                    <option value="rating">Top Rated</option>
+                                    <option value="price_low">Price: Low to High</option>
+                                    <option value="price_high">Price: High to Low</option>
+                                </select>
+                                <ChevronDown
+                                    size={12}
+                                    strokeWidth={1.75}
+                                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-black/40"
+                                />
+                            </div>
                         </div>
                     </div>
 
