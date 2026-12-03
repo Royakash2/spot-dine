@@ -43,7 +43,7 @@ export default function Hero() {
         <section className="relative overflow-hidden bg-[#f4f0e7]">
             <div className="mx-auto grid max-w-7xl grid-cols-1 lg:min-h-[660px] lg:grid-cols-[1.03fr_0.97fr]">
                 {/* Framed image — top on mobile, right on desktop */}
-                <div className="relative order-1 h-[300px] min-w-0 sm:h-[380px] lg:order-2 lg:h-auto">
+                <div className="relative order-1 h-[300px] min-w-0 sm:h-[380px] lg:order-2 lg:h-[590px]">
                     <div className="absolute inset-4 overflow-hidden border border-black/10 bg-black md:inset-6 lg:inset-5 xl:inset-6">
                         <Swiper
                             modules={[Autoplay, EffectFade]}
