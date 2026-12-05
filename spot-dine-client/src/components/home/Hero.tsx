@@ -1,19 +1,16 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Calendar, Users, ArrowRight } from "lucide-react";
-import { assets } from "../../assets/assets";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, EffectFade } from "swiper/modules";
-
 // Swiper styles
 import "swiper/css";
 import "swiper/css/effect-fade";
 
-const heroImages = [
-    assets.hero_bg_two,
-    assets.hero_bg_img,
-    assets.default_restaurant_img,
-];
+import { ArrowRight, Calendar, MapPin, Search, Users } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Autoplay, EffectFade } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+
+import { assets } from "../../assets/assets";
+
+const heroImages = [assets.hero_bg_two, assets.hero_bg_img, assets.default_restaurant_img];
 
 export default function Hero() {
     const navigate = useNavigate();
@@ -44,7 +41,7 @@ export default function Hero() {
             <div className="mx-auto grid max-w-7xl grid-cols-1 lg:min-h-[660px] lg:grid-cols-[1.03fr_0.97fr]">
                 {/* Framed image — top on mobile, right on desktop */}
                 <div className="relative order-1 h-[300px] min-w-0 sm:h-[380px] lg:order-2 lg:h-[590px]">
-                    <div className="absolute inset-4 overflow-hidden border border-black/10 bg-black md:inset-6 lg:inset-5 xl:inset-6">
+                    <div className="absolute inset-y-4 left-4 right-6 overflow-hidden border border-black/10 bg-black md:inset-y-6 md:left-6 md:right-10 lg:inset-y-5 lg:left-5 lg:right-10 xl:inset-y-6 xl:left-6 xl:right-10">
                         <Swiper
                             modules={[Autoplay, EffectFade]}
                             effect="fade"
@@ -57,12 +54,7 @@ export default function Hero() {
                         >
                             {heroImages.map((image, index) => (
                                 <SwiperSlide key={index}>
-                                    <img
-                                        src={image}
-                                        alt=""
-                                        aria-hidden="true"
-                                        className="h-full w-full object-cover"
-                                    />
+                                    <img src={image} alt="" aria-hidden="true" className="h-full w-full object-cover" />
                                 </SwiperSlide>
                             ))}
                         </Swiper>
@@ -114,15 +106,13 @@ export default function Hero() {
                         <h1 className="mt-6 font-display text-[2.15rem] leading-[1.03] tracking-[-0.015em] text-primary min-[360px]:text-[2.5rem] sm:text-[3.2rem] lg:text-[3rem] xl:text-[3.75rem]">
                             Curation for the
                             <span className="mt-1 block">
-                                <span className=" text-secondary">Discerning</span>{" "}
-                                Palate
+                                <span className=" text-secondary">Discerning</span> Palate
                             </span>
                         </h1>
 
                         <p className="mt-6 max-w-md text-sm font-light leading-relaxed text-black/55 md:text-[15px]">
-                            Discover and secure reservations at the city's most exclusive
-                            restaurants. From hidden local gems to Michelin-starred culinary
-                            masterpieces.
+                            Discover and secure reservations at the city's most exclusive restaurants. From hidden local
+                            gems to Michelin-starred culinary masterpieces.
                         </p>
 
                         {/* Booking slip */}
