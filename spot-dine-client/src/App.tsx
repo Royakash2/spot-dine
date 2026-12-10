@@ -1,9 +1,10 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router-dom";
-import ProtectedRoute from "./components/ProtectedRoute.tsx";
-import Loader from "./components/Loader.tsx";
-import AuthModal from "./components/AuthModal.tsx";
 import { Toaster } from "react-hot-toast";
+import { Route, Routes } from "react-router-dom";
+
+import AuthModal from "./components/AuthModal.tsx";
+import Loader from "./components/Loader.tsx";
+import ProtectedRoute from "./components/ProtectedRoute.tsx";
 
 const Home = lazy(() => import("./pages/Home.tsx"));
 const Search = lazy(() => import("./pages/Search.tsx"));
@@ -19,13 +20,13 @@ const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 export default function App() {
     return (
         <>
-            <Toaster 
+            <Toaster
                 position="bottom-right"
                 toastOptions={{
                     style: {
                         background: "#1a1c1c",
                         color: "#ffffff",
-                        fontFamily: "Manrope, sans-serif",
+                        fontFamily: "Outfit, sans-serif",
                         fontSize: "12px",
                         letterSpacing: "0.02em",
                         borderRadius: "4px",
@@ -43,37 +44,37 @@ export default function App() {
                     <Route path="/restaurant/:slug" element={<RestaurantDetail />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/verify-email" element={<VerifyEmail />} />
-                    <Route 
-                        path="/booking/:slug" 
+                    <Route
+                        path="/booking/:slug"
                         element={
                             <ProtectedRoute>
                                 <BookingConfirmation />
                             </ProtectedRoute>
-                        } 
+                        }
                     />
-                    <Route 
-                        path="/dashboard" 
+                    <Route
+                        path="/dashboard"
                         element={
                             <ProtectedRoute>
                                 <Dashboard />
                             </ProtectedRoute>
-                        } 
+                        }
                     />
-                    <Route 
-                        path="/owner/dashboard" 
+                    <Route
+                        path="/owner/dashboard"
                         element={
                             <ProtectedRoute allowedRoles={["owner"]}>
                                 <OwnerDashboard />
                             </ProtectedRoute>
-                        } 
+                        }
                     />
-                    <Route 
-                        path="/admin/dashboard" 
+                    <Route
+                        path="/admin/dashboard"
                         element={
                             <ProtectedRoute allowedRoles={["admin"]}>
                                 <AdminDashboard />
                             </ProtectedRoute>
-                        } 
+                        }
                     />
                     <Route path="*" element={<NotFound />} />
                 </Routes>
@@ -81,4 +82,3 @@ export default function App() {
         </>
     );
 }
-
