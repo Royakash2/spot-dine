@@ -1,26 +1,17 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { ArrowUpRight, ChevronDown, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
 import { useAppContext } from "../context/AppContext.tsx";
-import {
-    Menu,
-    X,
-    LogOut,
-    LayoutDashboard,
-    ShieldCheck,
-    Settings,
-    ChevronDown,
-    ArrowUpRight,
-} from "lucide-react";
-import TopBar from "./TopBar.tsx";
-import ProfileSettingsModal from "./profile/ProfileSettingsModal.tsx";
 import EmailVerificationBanner from "./EmailVerificationBanner.tsx";
+import ProfileSettingsModal from "./profile/ProfileSettingsModal.tsx";
+import TopBar from "./TopBar.tsx";
 
 export default function Navbar() {
     const { user, logout, setAuthModalOpen } = useAppContext();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
-    const [scrolled, setScrolled] = useState(() => window.scrollY > 8);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const navRef = useRef<HTMLElement>(null);
     const [mobileDrawerTop, setMobileDrawerTop] = useState(64);
@@ -36,12 +27,6 @@ export default function Navbar() {
         setMobileMenuOpen(false);
         setDropdownOpen(false);
     }
-
-    useEffect(() => {
-        const handleScroll = () => setScrolled(window.scrollY > 8);
-        window.addEventListener("scroll", handleScroll, { passive: true });
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
 
     // The mobile drawer is fixed, so keep its top edge pinned to the navbar's
     // bottom as the concierge bar scrolls away and the navbar sticks.
@@ -102,9 +87,7 @@ export default function Navbar() {
             name: "Restaurants",
             path: "/search",
             isButton: false,
-            isActive:
-                location.pathname.startsWith("/search") ||
-                location.pathname.startsWith("/restaurant/"),
+            isActive: location.pathname.startsWith("/search") || location.pathname.startsWith("/restaurant/"),
         },
         {
             name: "My Bookings",
@@ -121,26 +104,17 @@ export default function Navbar() {
 
     const underlineClasses = (isActive: boolean) =>
         `absolute -bottom-0.5 left-1/2 h-px -translate-x-1/2 bg-secondary-container transition-all duration-300 ${
-            isActive
-                ? "w-5 opacity-100"
-                : "w-0 opacity-0 group-hover:w-3 group-hover:opacity-60"
+            isActive ? "w-5 opacity-100" : "w-0 opacity-0 group-hover:w-3 group-hover:opacity-60"
         }`;
 
     const roleLabel =
-        user?.role === "admin"
-            ? "Administrator"
-            : user?.role === "owner"
-              ? "Restaurant partner"
-              : "Member";
+        user?.role === "admin" ? "Administrator" : user?.role === "owner" ? "Restaurant partner" : "Member";
 
     return (
         <>
             <TopBar />
 
-            <nav
-                ref={navRef}
-                className={`sticky top-0 z-40 border-b border-white/[0.07] bg-[#121212]  ${scrolled ? "" : ""}`}
-            >
+            <nav ref={navRef} className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#121212]">
                 <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:px-10 lg:h-20">
                     {/* Desktop navigation */}
                     <div className="hidden items-center gap-9 lg:flex">
@@ -155,11 +129,7 @@ export default function Navbar() {
                                     <span className={underlineClasses(link.isActive)} />
                                 </button>
                             ) : (
-                                <Link
-                                    key={index}
-                                    to={link.path!}
-                                    className={desktopLinkClasses(link.isActive)}
-                                >
+                                <Link key={index} to={link.path!} className={desktopLinkClasses(link.isActive)}>
                                     {link.name}
                                     <span className={underlineClasses(link.isActive)} />
                                 </Link>
@@ -173,11 +143,7 @@ export default function Navbar() {
                         aria-label="SpotDine home"
                         className="shrink-0 transition-opacity duration-300 hover:opacity-75 lg:absolute lg:left-1/2 lg:-translate-x-1/2"
                     >
-                        <img
-                            src="/logo.svg"
-                            alt="SpotDine"
-                            className="h-8 brightness-0 invert lg:h-9"
-                        />
+                        <img src="/logo.svg" alt="SpotDine" className="h-8 brightness-0 invert lg:h-9" />
                     </Link>
 
                     {/* Desktop actions */}
@@ -214,12 +180,8 @@ export default function Navbar() {
                                             <p className="text-[9px] font-medium uppercase tracking-[0.2em] text-secondary">
                                                 {roleLabel}
                                             </p>
-                                            <p className="mt-1 truncate text-sm text-primary">
-                                                {user.name}
-                                            </p>
-                                            <p className="truncate text-xs text-black/45">
-                                                {user.email}
-                                            </p>
+                                            <p className="mt-1 truncate text-sm text-primary">{user.name}</p>
+                                            <p className="truncate text-xs text-black/45">{user.email}</p>
                                         </div>
 
                                         <div className="p-1.5">
@@ -325,18 +287,14 @@ export default function Navbar() {
                                 <span className="flex items-center gap-3">
                                     <span
                                         className={`h-px transition-all duration-300 ${
-                                            link.isActive
-                                                ? "w-4 bg-secondary-container"
-                                                : "w-0 bg-transparent"
+                                            link.isActive ? "w-4 bg-secondary-container" : "w-0 bg-transparent"
                                         }`}
                                     />
                                     {link.name}
                                 </span>
                             );
                             const classes = `text-xs uppercase tracking-[0.18em] transition-colors ${
-                                link.isActive
-                                    ? "text-secondary-container"
-                                    : "text-white/65 hover:text-white"
+                                link.isActive ? "text-secondary-container" : "text-white/65 hover:text-white"
                             }`;
 
                             return link.isButton ? (
@@ -370,10 +328,7 @@ export default function Navbar() {
                                         <p className="truncate text-xs text-white/45">{user.email}</p>
                                     </div>
                                 </div>
-                                <Link
-                                    to="/dashboard"
-                                    className="text-sm font-medium text-white/65 hover:text-white"
-                                >
+                                <Link to="/dashboard" className="text-sm font-medium text-white/65 hover:text-white">
                                     My Bookings
                                 </Link>
                                 <button
@@ -432,10 +387,7 @@ export default function Navbar() {
                     </div>
                 )}
 
-                <ProfileSettingsModal
-                    isOpen={settingsOpen}
-                    onClose={() => setSettingsOpen(false)}
-                />
+                <ProfileSettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
             </nav>
             <EmailVerificationBanner />
         </>
