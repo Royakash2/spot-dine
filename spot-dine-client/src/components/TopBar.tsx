@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
 import { ArrowUpRight, MapPin } from "lucide-react";
+import { Link } from "react-router-dom";
 
 // Concierge + partner utility bar. It scrolls away while the navbar stays sticky.
 export default function TopBar() {
