@@ -1,6 +1,7 @@
+import { Image, Upload, Utensils } from "lucide-react";
 import React, { useState } from "react";
-import { Utensils, Upload, Image } from "lucide-react";
 import toast from "react-hot-toast";
+
 import { restaurantApi } from "../../lib/api.ts";
 import type { Restaurant } from "../../types.ts";
 
@@ -118,7 +119,9 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
             <form onSubmit={handleCreateRestaurant} className="space-y-5 text-left">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Restaurant Name</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            Restaurant Name
+                        </label>
                         <input
                             type="text"
                             required
@@ -129,7 +132,9 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
                         />
                     </div>
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Cuisine Type</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            Cuisine Type
+                        </label>
                         <input
                             type="text"
                             required
@@ -142,7 +147,9 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
                 </div>
 
                 <div className="space-y-1">
-                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Description</label>
+                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                        Description
+                    </label>
                     <textarea
                         required
                         rows={4}
@@ -155,7 +162,9 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
 
                 {/* Cover Image Upload */}
                 <div className="space-y-1">
-                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Restaurant Cover Image</label>
+                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                        Restaurant Cover Image
+                    </label>
                     <div className="flex flex-col md:flex-row gap-4 items-center bg-surface-container-low/30 border border-outline-variant/40 p-4 rounded-sm">
                         <div className="relative w-32 h-24 bg-surface border border-outline-variant/30 rounded-sm overflow-hidden shrink-0 flex items-center justify-center">
                             {imagePreview ? (
@@ -173,14 +182,20 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
                                 {imageFile ? "Change Image" : "Upload Image"}
                                 <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
                             </label>
-                            {imageFile && <span className="block text-[10px] text-secondary font-medium">Selected: {imageFile.name}</span>}
+                            {imageFile && (
+                                <span className="block text-[10px] text-secondary font-medium">
+                                    Selected: {imageFile.name}
+                                </span>
+                            )}
                         </div>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Price Range</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            Price Range
+                        </label>
                         <select
                             value={priceRange}
                             onChange={(e) => setPriceRange(e.target.value)}
@@ -193,7 +208,9 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
                         </select>
                     </div>
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Location (City)</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            Location (City)
+                        </label>
                         <input
                             type="text"
                             required
@@ -220,7 +237,9 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Address</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            Address
+                        </label>
                         <input
                             type="text"
                             required
@@ -231,7 +250,9 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
                         />
                     </div>
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Executive Chef</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            Executive Chef
+                        </label>
                         <input
                             type="text"
                             required
@@ -244,7 +265,9 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
                 </div>
 
                 <div className="space-y-1">
-                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Tags (comma separated)</label>
+                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                        Tags (comma separated)
+                    </label>
                     <input
                         type="text"
                         value={tags}
@@ -255,7 +278,9 @@ export default function RestaurantWizard({ setRestaurant, onCancel }: Restaurant
                 </div>
 
                 <div className="space-y-2">
-                    <span className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Available Slots</span>
+                    <span className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                        Available Slots
+                    </span>
                     <div className="flex flex-wrap gap-2">
                         {defaultSlots.map((slot) => {
                             const isSelected = availableSlots.includes(slot);

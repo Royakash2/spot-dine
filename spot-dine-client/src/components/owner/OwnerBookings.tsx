@@ -1,4 +1,5 @@
-import { Calendar, Users, Clock } from "lucide-react";
+import { Calendar, Clock, Users } from "lucide-react";
+
 import { formatCalendarDate, formatTimeSlot } from "../../lib/date.ts";
 import type { Booking, BookingStatus } from "../../types.ts";
 
@@ -16,12 +17,7 @@ interface OwnerBookingsProps {
     onUpdateStatus: (booking: Booking, status: BookingStatus) => void;
 }
 
-export default function OwnerBookings({
-    bookings,
-    totalSeats,
-    updatingBookingId,
-    onUpdateStatus,
-}: OwnerBookingsProps) {
+export default function OwnerBookings({ bookings, totalSeats, updatingBookingId, onUpdateStatus }: OwnerBookingsProps) {
     return (
         <div className="space-y-6 text-left">
             <div className="flex justify-between items-center">
@@ -38,9 +34,7 @@ export default function OwnerBookings({
                 <div className="space-y-4">
                     {bookings.map((booking) => {
                         const guestName =
-                            typeof booking.user === "string"
-                                ? booking.guestName || "Guest"
-                                : booking.user.name;
+                            typeof booking.user === "string" ? booking.guestName || "Guest" : booking.user.name;
                         const isUpdating = updatingBookingId === booking._id;
 
                         return (
