@@ -1,6 +1,7 @@
-import { Users, ShieldCheck, Utensils, Calendar } from "lucide-react";
-import type { AdminStatsData } from "../../types.ts";
+import { Calendar, ShieldCheck, Users, Utensils } from "lucide-react";
+
 import { formatCalendarDate, formatTimeSlot } from "../../lib/date.ts";
+import type { AdminStatsData } from "../../types.ts";
 
 interface AdminStatsProps {
     stats: AdminStatsData;
@@ -21,7 +22,10 @@ export default function AdminStats({ stats }: AdminStatsProps) {
             {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 {kpiCards.map(({ title, value, icon: Icon }) => (
-                    <div key={title} className="bg-white border border-outline-variant/20 p-5 rounded-md shadow-sm space-y-2">
+                    <div
+                        key={title}
+                        className="bg-white border border-outline-variant/20 p-5 rounded-md shadow-sm space-y-2"
+                    >
                         <span className="text-[10px] font-medium tracking-wider text-black/55 uppercase flex items-center gap-1.5">
                             <Icon size={12} className="text-secondary" />
                             {title}
@@ -54,7 +58,8 @@ export default function AdminStats({ stats }: AdminStatsProps) {
                                 {stats.latestBookings.map((b) => {
                                     const userName = typeof b.user === "object" ? b.user?.name : b.guestName || "Guest";
                                     const userEmail = typeof b.user === "object" ? b.user?.email : b.guestEmail;
-                                    const restaurantName = typeof b.restaurant === "object" ? b.restaurant?.name : "Restaurant";
+                                    const restaurantName =
+                                        typeof b.restaurant === "object" ? b.restaurant?.name : "Restaurant";
 
                                     return (
                                         <tr key={b._id} className="hover:bg-surface/50">
@@ -62,10 +67,14 @@ export default function AdminStats({ stats }: AdminStatsProps) {
 
                                             <td className="p-4">
                                                 <div className="text-primary">{userName}</div>
-                                                {userEmail && <div className="text-[10px] text-black/50">{userEmail}</div>}
+                                                {userEmail && (
+                                                    <div className="text-[10px] text-black/50">{userEmail}</div>
+                                                )}
                                             </td>
 
-                                            <td className="p-4 text-primary">{restaurantName || "Deleted Restaurant"}</td>
+                                            <td className="p-4 text-primary">
+                                                {restaurantName || "Deleted Restaurant"}
+                                            </td>
 
                                             <td className="p-4 text-black/55">
                                                 {formatCalendarDate(b.date, {
@@ -73,7 +82,8 @@ export default function AdminStats({ stats }: AdminStatsProps) {
                                                     day: "numeric",
                                                     year: "numeric",
                                                 })}{" "}
-                                                at {formatTimeSlot(b.timeSlot)} • {b.guests} {b.guests === 1 ? "Guest" : "Guests"}
+                                                at {formatTimeSlot(b.timeSlot)} • {b.guests}{" "}
+                                                {b.guests === 1 ? "Guest" : "Guests"}
                                             </td>
 
                                             <td className="p-4 text-right">

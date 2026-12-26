@@ -1,14 +1,14 @@
-import { useState, useEffect } from "react";
+import { BarChart3Icon, CheckCircleIcon, ShieldCheckIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import Navbar from "../../components/Navbar.tsx";
-import Footer from "../../components/Footer.tsx";
-import Loader from "../../components/Loader.tsx";
-import { useAppContext } from "../../context/AppContext.tsx";
-import { ShieldCheckIcon, CheckCircleIcon, BarChart3Icon } from "lucide-react";
 
 // Subcomponents & API
 import AdminApprovals from "../../components/admin/AdminApprovals.tsx";
 import AdminStats from "../../components/admin/AdminStats.tsx";
+import Footer from "../../components/Footer.tsx";
+import Loader from "../../components/Loader.tsx";
+import Navbar from "../../components/Navbar.tsx";
+import { useAppContext } from "../../context/AppContext.tsx";
 import { adminApi } from "../../lib/api.ts";
 import type { AdminStatsData, Restaurant } from "../../types.ts";
 
@@ -25,10 +25,7 @@ export default function AdminDashboard() {
     useEffect(() => {
         let active = true;
 
-        Promise.all([
-            adminApi.restaurants({ limit: 100 }),
-            adminApi.stats(),
-        ])
+        Promise.all([adminApi.restaurants({ limit: 100 }), adminApi.stats()])
             .then(([restaurantRes, statsRes]) => {
                 if (!active) return;
                 setRestaurants(restaurantRes.restaurants);
@@ -58,11 +55,12 @@ export default function AdminDashboard() {
         setBtnLoading(restaurantId);
         try {
             const updated = await adminApi.updateRestaurantStatus(restaurantId, status);
-            setRestaurants((prev) =>
-                prev.map((r) => (r._id === restaurantId ? { ...r, status: updated.status } : r))
-            );
+            setRestaurants((prev) => prev.map((r) => (r._id === restaurantId ? { ...r, status: updated.status } : r)));
             // Refresh stats in background to keep counts up to date
-            void adminApi.stats().then((nextStats) => setStats(nextStats)).catch(() => {});
+            void adminApi
+                .stats()
+                .then((nextStats) => setStats(nextStats))
+                .catch(() => {});
             toast.success(`Restaurant ${status} successfully!`);
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : `Failed to update status to ${status}`);
@@ -114,7 +112,8 @@ export default function AdminDashboard() {
                             <ShieldCheckIcon size={28} className="text-secondary" /> Admin Console
                         </h1>
                         <p className="text-xs text-black/55 mt-1.5">
-                            Approve new restaurant partners, audit active slots listings, and review platform booking metrics.
+                            Approve new restaurant partners, audit active slots listings, and review platform booking
+                            metrics.
                         </p>
                     </div>
                     <button
@@ -132,7 +131,9 @@ export default function AdminDashboard() {
                             <button
                                 onClick={() => setActiveTab("approvals")}
                                 className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-medium tracking-wider uppercase text-left rounded-sm cursor-pointer transition-colors ${
-                                    activeTab === "approvals" ? "bg-primary text-white" : "text-black/55 hover:bg-surface"
+                                    activeTab === "approvals"
+                                        ? "bg-primary text-white"
+                                        : "text-black/55 hover:bg-surface"
                                 }`}
                             >
                                 <CheckCircleIcon size={14} />

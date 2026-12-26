@@ -1,22 +1,21 @@
+import { CalendarDaysIcon, CalendarIcon, ClockIcon, MapPinIcon, Settings, Star, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { useAppContext } from "../context/AppContext.tsx";
-import Navbar from "../components/Navbar.tsx";
-import Footer from "../components/Footer.tsx";
-import RestaurantCard from "../components/RestaurantCard.tsx";
-import ReviewModal from "../components/restaurant/ReviewModal.tsx";
-import ProfileSettingsModal from "../components/profile/ProfileSettingsModal.tsx";
-import { CalendarIcon, UsersIcon, ClockIcon, MapPinIcon, CalendarDaysIcon, Star, Settings } from "lucide-react";
 import toast from "react-hot-toast";
+import { Link } from "react-router-dom";
+
+import Footer from "../components/Footer.tsx";
+import Navbar from "../components/Navbar.tsx";
+import ProfileSettingsModal from "../components/profile/ProfileSettingsModal.tsx";
+import ReviewModal from "../components/restaurant/ReviewModal.tsx";
+import RestaurantCard from "../components/RestaurantCard.tsx";
+import { useAppContext } from "../context/AppContext.tsx";
 import { bookingApi, restaurantApi } from "../lib/api.ts";
-import { formatCalendarDate, formatTimeSlot, todayInputValue } from "../lib/date.ts";
 import { CANCELLATION_CUTOFF_HOURS, cancellationPolicyText, isCancellationOpen } from "../lib/bookingPolicy.ts";
+import { formatCalendarDate, formatTimeSlot, todayInputValue } from "../lib/date.ts";
 import type { Booking, BookingStatus, Restaurant } from "../types.ts";
 
 type BookingsState =
-    | { status: "loading" }
-    | { status: "error"; message: string }
-    | { status: "ready"; bookings: Booking[] };
+    { status: "loading" } | { status: "error"; message: string } | { status: "ready"; bookings: Booking[] };
 
 const statusStyles: Record<BookingStatus, string> = {
     pending: "bg-amber-100 text-amber-800",
@@ -85,9 +84,7 @@ export default function Dashboard() {
 
     const handleCancelBooking = async (booking: Booking) => {
         if (!isCancellationOpen(booking)) {
-            toast.error(
-                `Cancellations close ${CANCELLATION_CUTOFF_HOURS} hours before the reservation.`,
-            );
+            toast.error(`Cancellations close ${CANCELLATION_CUTOFF_HOURS} hours before the reservation.`);
             return;
         }
 
@@ -232,9 +229,7 @@ export default function Dashboard() {
                                                     </h4>
                                                     <p className="text-xs text-black/55 flex items-center gap-1">
                                                         <MapPinIcon size={12} />
-                                                        {typeof b.restaurant === "string"
-                                                            ? ""
-                                                            : b.restaurant.location}
+                                                        {typeof b.restaurant === "string" ? "" : b.restaurant.location}
                                                     </p>
                                                 </div>
                                             </div>
@@ -290,7 +285,9 @@ export default function Dashboard() {
                                 ? null
                                 : pastBookings.length !== 0 && (
                                       <>
-                                          <h3 className="font-display text-lg font-medium text-primary">Dining History</h3>
+                                          <h3 className="font-display text-lg font-medium text-primary">
+                                              Dining History
+                                          </h3>
                                           <div className="bg-white border border-outline-variant/20 rounded-md overflow-hidden shadow-sm">
                                               <table className="w-full text-left text-xs border-collapse">
                                                   <thead>
@@ -338,10 +335,11 @@ export default function Dashboard() {
                                                                   </span>
                                                               </td>
                                                               <td className="p-4 text-right">
-                                                                  {b.status === "completed" && (
-                                                                      b.hasReview ? (
+                                                                  {b.status === "completed" &&
+                                                                      (b.hasReview ? (
                                                                           <span className="inline-flex items-center gap-1 text-[10px] text-green-700 font-medium">
-                                                                              <Star size={11} fill="currentColor" /> Reviewed
+                                                                              <Star size={11} fill="currentColor" />{" "}
+                                                                              Reviewed
                                                                           </span>
                                                                       ) : (
                                                                           <button
@@ -350,8 +348,7 @@ export default function Dashboard() {
                                                                           >
                                                                               <Star size={10} /> Leave Review
                                                                           </button>
-                                                                      )
-                                                                  )}
+                                                                      ))}
                                                               </td>
                                                           </tr>
                                                       ))}
@@ -388,9 +385,7 @@ export default function Dashboard() {
                                 ? {
                                       ...previous,
                                       bookings: previous.bookings.map((item) =>
-                                          item._id === bookingId
-                                              ? { ...item, hasReview: true }
-                                              : item,
+                                          item._id === bookingId ? { ...item, hasReview: true } : item,
                                       ),
                                   }
                                 : previous,
@@ -399,10 +394,7 @@ export default function Dashboard() {
                 />
             )}
 
-            <ProfileSettingsModal
-                isOpen={settingsOpen}
-                onClose={() => setSettingsOpen(false)}
-            />
+            <ProfileSettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </div>
     );
 }

@@ -1,5 +1,6 @@
+import { CheckCircle, MapPin, Users, Utensils } from "lucide-react";
 import { Link } from "react-router-dom";
-import { CheckCircle, Utensils, MapPin, Users } from "lucide-react";
+
 import type { Restaurant } from "../../types.ts";
 
 interface AdminApprovalsProps {
@@ -9,7 +10,12 @@ interface AdminApprovalsProps {
     onApproveStatus: (restaurantId: string, status: "approved" | "rejected") => Promise<void>;
 }
 
-export default function AdminApprovals({ pendingRestaurants, otherRestaurants, btnLoading, onApproveStatus }: AdminApprovalsProps) {
+export default function AdminApprovals({
+    pendingRestaurants,
+    otherRestaurants,
+    btnLoading,
+    onApproveStatus,
+}: AdminApprovalsProps) {
     return (
         <div className="space-y-8 text-left">
             {/* Section A: Pending Approvals */}
@@ -21,7 +27,9 @@ export default function AdminApprovals({ pendingRestaurants, otherRestaurants, b
                 {pendingRestaurants.length === 0 ? (
                     <div className="bg-white border border-outline-variant/10 p-12 text-center rounded-md">
                         <CheckCircle size={32} className="mx-auto text-green-600 mb-2" />
-                        <p className="text-xs text-black/55 italic">All restaurant registrations have been processed.</p>
+                        <p className="text-xs text-black/55 italic">
+                            All restaurant registrations have been processed.
+                        </p>
                     </div>
                 ) : (
                     <div className="space-y-4">
@@ -45,7 +53,10 @@ export default function AdminApprovals({ pendingRestaurants, otherRestaurants, b
                                         </span>
                                     </div>
                                     <p className="text-[10px] text-secondary font-medium tracking-wide uppercase pt-1">
-                                        Owner: {typeof r.owner === "object" && r.owner?.name ? `${r.owner.name}${r.owner.email ? ` (${r.owner.email})` : ""}` : "N/A"}
+                                        Owner:{" "}
+                                        {typeof r.owner === "object" && r.owner?.name
+                                            ? `${r.owner.name}${r.owner.email ? ` (${r.owner.email})` : ""}`
+                                            : "N/A"}
                                     </p>
                                 </div>
 
@@ -73,7 +84,9 @@ export default function AdminApprovals({ pendingRestaurants, otherRestaurants, b
 
             {/* Section B: Existing Restaurant Partners */}
             <div className="space-y-4">
-                <h3 className="font-display text-lg font-medium text-primary">Registered Establishments ({otherRestaurants.length})</h3>
+                <h3 className="font-display text-lg font-medium text-primary">
+                    Registered Establishments ({otherRestaurants.length})
+                </h3>
 
                 {otherRestaurants.length === 0 ? (
                     <p className="text-xs text-black/40 italic">No approved or rejected restaurant records.</p>
@@ -99,7 +112,9 @@ export default function AdminApprovals({ pendingRestaurants, otherRestaurants, b
                                         <td className="p-4">
                                             {r.cuisine} • {r.location}
                                         </td>
-                                        <td className="p-4 text-black/55">{typeof r.owner === "object" ? r.owner?.name || "N/A" : "N/A"}</td>
+                                        <td className="p-4 text-black/55">
+                                            {typeof r.owner === "object" ? r.owner?.name || "N/A" : "N/A"}
+                                        </td>
                                         <td className="p-4 text-right space-x-3">
                                             <span
                                                 className={`inline-block py-0.5 px-2 text-[9px] font-medium tracking-wider uppercase rounded-sm ${
