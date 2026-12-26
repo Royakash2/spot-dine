@@ -31,13 +31,17 @@ export default function BookingForm({
 }: BookingFormProps) {
     return (
         <div className="bg-white border border-outline-variant/20 p-8 rounded-md shadow-sm text-left">
-            <h3 className="font-display text-lg font-semibold text-primary mb-6 pb-3 border-b border-outline-variant/10">Guest Details</h3>
+            <h3 className="font-display text-lg font-semibold text-primary mb-6 pb-3 border-b border-outline-variant/10">
+                Guest Details
+            </h3>
 
             <form onSubmit={onSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     {/* Name */}
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">FULL NAME</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            FULL NAME
+                        </label>
                         <input
                             type="text"
                             value={name}
@@ -49,7 +53,9 @@ export default function BookingForm({
 
                     {/* Email */}
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">EMAIL ADDRESS</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            EMAIL ADDRESS
+                        </label>
                         <input
                             type="email"
                             value={email}
@@ -63,7 +69,9 @@ export default function BookingForm({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     {/* Phone */}
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">PHONE NUMBER</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            PHONE NUMBER
+                        </label>
                         <input
                             type="tel"
                             value={phone}
@@ -75,7 +83,9 @@ export default function BookingForm({
 
                     {/* Occasion */}
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">SPECIAL OCCASION</label>
+                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                            SPECIAL OCCASION
+                        </label>
                         <select
                             value={occasion}
                             onChange={(e) => setOccasion(e.target.value)}
@@ -107,7 +117,10 @@ export default function BookingForm({
                 {/* Terms Checkbox */}
                 <div className="flex items-start gap-3 py-2">
                     <input type="checkbox" id="newsletterOpt" className="mt-1 cursor-pointer" defaultChecked />
-                    <label htmlFor="newsletterOpt" className="text-xs text-black/55 leading-relaxed cursor-pointer select-none">
+                    <label
+                        htmlFor="newsletterOpt"
+                        className="text-xs text-black/55 leading-relaxed cursor-pointer select-none"
+                    >
                         Send me seasonal tasting menu invitations and private chef event notifications from SpotDine.
                     </label>
                 </div>

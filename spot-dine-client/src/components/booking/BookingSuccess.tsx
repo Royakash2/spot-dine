@@ -1,5 +1,6 @@
+import { Calendar, Check, Clock, MapPin, Users } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Calendar, Users, Clock, MapPin, Check } from "lucide-react";
+
 import { formatCalendarDate, formatTimeSlot } from "../../lib/date.ts";
 import type { Booking, Restaurant } from "../../types.ts";
 
@@ -24,15 +25,13 @@ export default function BookingSuccess({ booking, restaurant }: BookingSuccessPr
                 <p className="text-xs text-black/55 max-w-sm mx-auto leading-relaxed">
                     {isConfirmed ? (
                         <>
-                            Your table at{" "}
-                            <span className="text-primary">{restaurant.name}</span> is confirmed. We
-                            look forward to seeing you.
+                            Your table at <span className="text-primary">{restaurant.name}</span> is confirmed. We look
+                            forward to seeing you.
                         </>
                     ) : (
                         <>
-                            Your request at{" "}
-                            <span className="text-primary">{restaurant.name}</span> has been sent.
-                            The restaurant will confirm your table shortly.
+                            Your request at <span className="text-primary">{restaurant.name}</span> has been sent. The
+                            restaurant will confirm your table shortly.
                         </>
                     )}
                 </p>
@@ -76,9 +75,7 @@ export default function BookingSuccess({ booking, restaurant }: BookingSuccessPr
                 </div>
 
                 <div className="flex items-center justify-between pt-3 border-t border-outline-variant/10 gap-4">
-                    <span className="text-[10px] font-medium text-black/55 tracking-wider uppercase">
-                        STATUS
-                    </span>
+                    <span className="text-[10px] font-medium text-black/55 tracking-wider uppercase">STATUS</span>
                     <span className="inline-block py-0.5 px-2 text-[9px] font-medium tracking-wider uppercase rounded-sm bg-secondary-container/30 text-on-secondary-container">
                         {booking.status}
                     </span>
