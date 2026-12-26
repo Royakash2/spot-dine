@@ -1,10 +1,11 @@
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay } from 'swiper/modules';
-import { Quote } from 'lucide-react';
-import { dummyReviews } from '../../assets/assets';
-
 // Import Swiper styles
-import 'swiper/css';
+import "swiper/css";
+
+import { Quote } from "lucide-react";
+import { Autoplay } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+
+import { dummyReviews } from "../../assets/assets";
 
 const allReviews = [
     ...dummyReviews,
@@ -12,7 +13,8 @@ const allReviews = [
         _id: "dummy-rev-4",
         userName: "James Thornton",
         rating: 5,
-        comment: "The most seamless reservation experience I have ever had. Within seconds I had a table at my favourite spot.",
+        comment:
+            "The most seamless reservation experience I have ever had. Within seconds I had a table at my favourite spot.",
         visitedDate: "2026-07-01T12:00:00.000Z",
         createdAt: "2026-07-01T12:00:00.000Z",
     },
@@ -20,7 +22,8 @@ const allReviews = [
         _id: "dummy-rev-5",
         userName: "Isabelle Fontaine",
         rating: 4,
-        comment: "Discovering hidden gems around the city has never been easier. The curation on this platform is simply outstanding.",
+        comment:
+            "Discovering hidden gems around the city has never been easier. The curation on this platform is simply outstanding.",
         visitedDate: "2026-07-03T12:00:00.000Z",
         createdAt: "2026-07-03T12:00:00.000Z",
     },
@@ -62,15 +65,15 @@ export default function TestimonialsSection() {
                                     <Quote className="text-secondary/30" size={28} />
                                     <div className="flex gap-0.5">
                                         {[...Array(review.rating)].map((_, i) => (
-                                            <span key={i} className="text-secondary text-sm">★</span>
+                                            <span key={i} className="text-secondary text-sm">
+                                                ★
+                                            </span>
                                         ))}
                                     </div>
                                 </div>
 
                                 {/* Comment */}
-                                <p className="text-sm text-black/70 leading-relaxed flex-1">
-                                    "{review.comment}"
-                                </p>
+                                <p className="text-sm text-black/70 leading-relaxed flex-1">"{review.comment}"</p>
 
                                 {/* Diner info */}
                                 <div className="border-t border-outline-variant/15 pt-4 flex items-center gap-3">
@@ -94,4 +97,3 @@ export default function TestimonialsSection() {
         </section>
     );
 }
-

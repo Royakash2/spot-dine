@@ -1,7 +1,8 @@
-import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import RestaurantCard from "../RestaurantCard.tsx";
+import { Link } from "react-router-dom";
+
 import type { Restaurant } from "../../types.ts";
+import RestaurantCard from "../RestaurantCard.tsx";
 
 interface TrendingRowProps {
     trending: Restaurant[];
@@ -18,7 +19,9 @@ export default function TrendingRow({ trending, loading, error }: TrendingRowPro
                         <span className="text-[10px] text-secondary tracking-[0.2em] block mb-2 uppercase">
                             CURRENTLY TRENDING
                         </span>
-                        <h2 className="font-display text-2xl md:text-3xl font-semibold text-primary">Trending Fine Dining</h2>
+                        <h2 className="font-display text-2xl md:text-3xl font-semibold text-primary">
+                            Trending Fine Dining
+                        </h2>
                     </div>
                     <Link
                         to="/search"
@@ -36,9 +39,7 @@ export default function TrendingRow({ trending, loading, error }: TrendingRowPro
                     <p className="text-xs text-black/55 py-16 text-center">{error}</p>
                 ) : trending.length === 0 ? (
                     <div className="py-16 text-center">
-                        <p className="text-sm text-black/55 mb-4">
-                            No restaurants are listed yet — check back soon.
-                        </p>
+                        <p className="text-sm text-black/55 mb-4">No restaurants are listed yet — check back soon.</p>
                         <Link
                             to="/search"
                             className="text-xs text-secondary hover:text-primary tracking-widest uppercase transition-colors"
