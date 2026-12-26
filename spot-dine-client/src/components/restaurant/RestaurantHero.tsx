@@ -1,4 +1,5 @@
 import { Star } from "lucide-react";
+
 import type { Restaurant } from "../../types.ts";
 
 interface RestaurantHeroProps {
@@ -37,14 +38,11 @@ export default function RestaurantHero({ restaurant }: RestaurantHeroProps) {
                                 <>
                                     <div className="flex items-center gap-1 text-secondary-container">
                                         <Star size={14} fill="currentColor" />
-                                        <span className="font-medium text-white">
-                                            {restaurant.rating.toFixed(1)}
-                                        </span>
+                                        <span className="font-medium text-white">{restaurant.rating.toFixed(1)}</span>
                                     </div>
                                     <span>•</span>
                                     <span>
-                                        {restaurant.reviewCount}{" "}
-                                        {restaurant.reviewCount === 1 ? "Review" : "Reviews"}
+                                        {restaurant.reviewCount} {restaurant.reviewCount === 1 ? "Review" : "Reviews"}
                                     </span>
                                 </>
                             ) : (

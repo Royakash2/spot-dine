@@ -1,4 +1,5 @@
-import { MapPin, Clock, Utensils, ChefHat } from "lucide-react";
+import { ChefHat, Clock, MapPin, Utensils } from "lucide-react";
+
 import type { Restaurant } from "../../types.ts";
 
 interface RestaurantInfoProps {

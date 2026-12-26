@@ -1,6 +1,7 @@
-import React, { useState } from "react";
 import { Star, X } from "lucide-react";
+import React, { useState } from "react";
 import toast from "react-hot-toast";
+
 import { reviewApi } from "../../lib/api.ts";
 import type { Booking } from "../../types.ts";
 
@@ -17,9 +18,7 @@ export default function ReviewModal({ booking, onClose, onSuccess }: ReviewModal
     const [submitting, setSubmitting] = useState(false);
 
     const restaurantName =
-        typeof booking.restaurant === "object" && booking.restaurant?.name
-            ? booking.restaurant.name
-            : "Restaurant";
+        typeof booking.restaurant === "object" && booking.restaurant?.name ? booking.restaurant.name : "Restaurant";
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -66,9 +65,7 @@ export default function ReviewModal({ booking, onClose, onSuccess }: ReviewModal
                     <span className="text-[10px] text-secondary font-medium tracking-widest uppercase">
                         Verified Dining Review
                     </span>
-                    <h3 className="font-display text-xl font-medium text-primary line-clamp-1">
-                        {restaurantName}
-                    </h3>
+                    <h3 className="font-display text-xl font-medium text-primary line-clamp-1">{restaurantName}</h3>
                     <p className="text-xs text-black/55">
                         Booking reference: <span className="font-medium text-primary">{booking.bookingId}</span>
                     </p>
@@ -94,17 +91,11 @@ export default function ReviewModal({ booking, onClose, onSuccess }: ReviewModal
                                     <Star
                                         size={26}
                                         fill={star <= activeRating ? "#D4AF37" : "none"}
-                                        className={
-                                            star <= activeRating
-                                                ? "text-[#D4AF37]"
-                                                : "text-outline-variant/60"
-                                        }
+                                        className={star <= activeRating ? "text-[#D4AF37]" : "text-outline-variant/60"}
                                     />
                                 </button>
                             ))}
-                            <span className="text-xs text-black/55 font-medium ml-2">
-                                {activeRating} / 5
-                            </span>
+                            <span className="text-xs text-black/55 font-medium ml-2">{activeRating} / 5</span>
                         </div>
                     </div>
 

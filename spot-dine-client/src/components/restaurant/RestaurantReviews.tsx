@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+
 import { reviewApi } from "../../lib/api.ts";
 import type { Review } from "../../types.ts";
 
@@ -75,10 +76,8 @@ export default function RestaurantReviews({ restaurantSlug }: RestaurantReviewsP
 
     const isStale = state.status !== "loading" && state.slug !== restaurantSlug;
     const loading = state.status === "loading" || isStale;
-    const ready =
-        state.status === "ready" && state.slug === restaurantSlug ? state : null;
-    const error =
-        state.status === "error" && state.slug === restaurantSlug ? state.message : null;
+    const ready = state.status === "ready" && state.slug === restaurantSlug ? state : null;
+    const error = state.status === "error" && state.slug === restaurantSlug ? state.message : null;
 
     const handleRetry = () => {
         setState({ status: "loading" });
@@ -126,10 +125,7 @@ export default function RestaurantReviews({ restaurantSlug }: RestaurantReviewsP
             {loading ? (
                 <div className="space-y-6" aria-label="Loading reviews">
                     {[0, 1].map((row) => (
-                        <div
-                            key={row}
-                            className="space-y-2 pb-6 border-b border-outline-variant/10 last:border-b-0"
-                        >
+                        <div key={row} className="space-y-2 pb-6 border-b border-outline-variant/10 last:border-b-0">
                             <div className="h-3 w-32 bg-black/5 rounded animate-pulse" />
                             <div className="h-3 w-full max-w-lg bg-black/5 rounded animate-pulse" />
                         </div>
@@ -162,13 +158,9 @@ export default function RestaurantReviews({ restaurantSlug }: RestaurantReviewsP
                                 >
                                     <div className="flex items-center justify-between gap-4">
                                         <div>
-                                            <h4 className="text-sm font-medium text-primary">
-                                                {reviewerName(review)}
-                                            </h4>
+                                            <h4 className="text-sm font-medium text-primary">{reviewerName(review)}</h4>
                                             {visited && (
-                                                <span className="text-xs text-black/55">
-                                                    Visited {visited}
-                                                </span>
+                                                <span className="text-xs text-black/55">Visited {visited}</span>
                                             )}
                                         </div>
                                         <div
