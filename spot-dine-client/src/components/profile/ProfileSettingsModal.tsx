@@ -1,6 +1,7 @@
+import { AlertCircle, CheckCircle2, Lock, User as UserIcon, X } from "lucide-react";
 import { useState } from "react";
-import { X, User as UserIcon, Lock, CheckCircle2, AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
+
 import { useAppContext } from "../../context/AppContext.tsx";
 import { authApi } from "../../lib/api.ts";
 import type { User } from "../../types.ts";
@@ -117,18 +118,16 @@ function ProfileSettingsContent({ user, onClose }: { user: User; onClose: () => 
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-            <div
-                className="fixed inset-0"
-                onClick={onClose}
-                aria-hidden="true"
-            />
+            <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
             <div className="relative w-full max-w-lg bg-white border border-outline-variant/30 rounded-lg shadow-2xl overflow-hidden z-10 animate-in zoom-in-95 duration-200">
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-5 border-b border-outline-variant/15 bg-surface/50">
                     <div>
                         <h2 className="font-display text-xl text-primary font-medium">Account Settings</h2>
-                        <p className="text-[11px] text-black/55 mt-0.5">Manage your profile details and security credentials.</p>
+                        <p className="text-[11px] text-black/55 mt-0.5">
+                            Manage your profile details and security credentials.
+                        </p>
                     </div>
                     <button
                         onClick={onClose}
@@ -200,7 +199,9 @@ function ProfileSettingsContent({ user, onClose }: { user: User; onClose: () => 
                                 value={user.email}
                                 className="w-full px-3.5 py-2.5 text-xs bg-black/5 text-black/60 border border-outline-variant/20 rounded-xs cursor-not-allowed"
                             />
-                            <p className="text-[10px] text-black/45">Email address cannot be changed once registered.</p>
+                            <p className="text-[10px] text-black/45">
+                                Email address cannot be changed once registered.
+                            </p>
                         </div>
 
                         <div className="space-y-1.5">

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+
 import { bottomLinks, footerSections, socialLinks } from "../assets/assets";
 
 export default function Footer() {

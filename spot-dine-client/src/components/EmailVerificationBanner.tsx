@@ -1,6 +1,7 @@
+import { MailWarning, X } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { MailWarning, X } from "lucide-react";
+
 import { useAppContext } from "../context/AppContext.tsx";
 import { authApi } from "../lib/api.ts";
 
@@ -40,11 +41,7 @@ export default function EmailVerificationBanner() {
             setNotice("");
             toast.success(result.message);
         } catch (error) {
-            toast.error(
-                error instanceof Error
-                    ? error.message
-                    : "Could not send the verification email.",
-            );
+            toast.error(error instanceof Error ? error.message : "Could not send the verification email.");
         } finally {
             setSending(false);
         }

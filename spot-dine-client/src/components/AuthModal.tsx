@@ -1,8 +1,9 @@
+import { ArrowLeft, Lock, Mail, Phone, User, X } from "lucide-react";
 import React, { useState } from "react";
 import toast from "react-hot-toast";
+
 import { useAppContext } from "../context/AppContext.tsx";
 import { authApi } from "../lib/api.ts";
-import { ArrowLeft, X, Mail, Lock, User, Phone } from "lucide-react";
 
 export default function AuthModal() {
     const { isAuthModalOpen, setAuthModalOpen, login, register } = useAppContext();
@@ -61,9 +62,7 @@ export default function AuthModal() {
             }
             handleClose();
         } catch (error) {
-            toast.error(
-                error instanceof Error ? error.message : "Authentication failed. Please try again.",
-            );
+            toast.error(error instanceof Error ? error.message : "Authentication failed. Please try again.");
         } finally {
             setFormLoading(false);
         }
@@ -97,34 +96,34 @@ export default function AuthModal() {
                         </button>
                     </div>
                 ) : (
-                <div className="flex shrink-0 border-b border-outline-variant/20">
-                    <button
-                        onClick={() => {
-                            setIsLoginTab(true);
-                            setForgotMode(false);
-                        }}
-                        className={`flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer ${
-                            isLoginTab
-                                ? "text-primary border-b-2 border-primary bg-surface-container-lowest"
-                                : "text-black/55 hover:text-primary bg-surface-container-low/50"
-                        }`}
-                    >
-                        SIGN IN
-                    </button>
-                    <button
-                        onClick={() => {
-                            setIsLoginTab(false);
-                            setForgotMode(false);
-                        }}
-                        className={`flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer ${
-                            !isLoginTab
-                                ? "text-primary border-b-2 border-primary bg-surface-container-lowest"
-                                : "text-black/55 hover:text-primary bg-surface-container-low/50"
-                        }`}
-                    >
-                        SIGN UP
-                    </button>
-                </div>
+                    <div className="flex shrink-0 border-b border-outline-variant/20">
+                        <button
+                            onClick={() => {
+                                setIsLoginTab(true);
+                                setForgotMode(false);
+                            }}
+                            className={`flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer ${
+                                isLoginTab
+                                    ? "text-primary border-b-2 border-primary bg-surface-container-lowest"
+                                    : "text-black/55 hover:text-primary bg-surface-container-low/50"
+                            }`}
+                        >
+                            SIGN IN
+                        </button>
+                        <button
+                            onClick={() => {
+                                setIsLoginTab(false);
+                                setForgotMode(false);
+                            }}
+                            className={`flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer ${
+                                !isLoginTab
+                                    ? "text-primary border-b-2 border-primary bg-surface-container-lowest"
+                                    : "text-black/55 hover:text-primary bg-surface-container-low/50"
+                            }`}
+                        >
+                            SIGN UP
+                        </button>
+                    </div>
                 )}
 
                 {/* Form Content */}
@@ -210,25 +209,25 @@ export default function AuthModal() {
 
                             {/* Password Field */}
                             {!forgotMode && (
-                            <div className="space-y-1">
-                                <label className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
-                                    PASSWORD
-                                </label>
-                                <div className="relative">
-                                    <span className="absolute inset-y-0 left-0 flex items-center pr-3 pointer-events-none text-black/55">
-                                        <Lock size={16} />
-                                    </span>
-                                    <input
-                                        type="password"
-                                        required={!forgotMode}
-                                        minLength={!isLoginTab ? 8 : undefined}
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        placeholder="••••••••"
-                                        className="w-full pl-7 pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
-                                    />
+                                <div className="space-y-1">
+                                    <label className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                                        PASSWORD
+                                    </label>
+                                    <div className="relative">
+                                        <span className="absolute inset-y-0 left-0 flex items-center pr-3 pointer-events-none text-black/55">
+                                            <Lock size={16} />
+                                        </span>
+                                        <input
+                                            type="password"
+                                            required={!forgotMode}
+                                            minLength={!isLoginTab ? 8 : undefined}
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            placeholder="••••••••"
+                                            className="w-full pl-7 pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
+                                        />
+                                    </div>
                                 </div>
-                            </div>
                             )}
 
                             {isLoginTab && !forgotMode && (
@@ -253,7 +252,10 @@ export default function AuthModal() {
                                         onChange={(e) => setIsOwner(e.target.checked)}
                                         className="h-4 w-4 accent-secondary rounded border-outline-variant/60 cursor-pointer"
                                     />
-                                    <label htmlFor="isOwner" className="text-xs text-black/55 select-none cursor-pointer">
+                                    <label
+                                        htmlFor="isOwner"
+                                        className="text-xs text-black/55 select-none cursor-pointer"
+                                    >
                                         I am a Restaurant Owner / Manager
                                     </label>
                                 </div>

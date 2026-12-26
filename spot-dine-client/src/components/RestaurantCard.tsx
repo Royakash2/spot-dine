@@ -1,7 +1,8 @@
+import { MapPinIcon, Star } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { Star, MapPinIcon } from "lucide-react";
-import type { Restaurant } from "../types.ts";
+
 import { todayInputValue } from "../lib/date.ts";
+import type { Restaurant } from "../types.ts";
 
 interface RestaurantCardProps {
     restaurant: Restaurant;
@@ -50,7 +51,9 @@ export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
                 <div>
                     {/* Eyebrow metadata */}
                     <div className="flex justify-between items-center mb-2">
-                        <span className="text-[10px] font-medium text-secondary tracking-widest uppercase">{restaurant.cuisine}</span>
+                        <span className="text-[10px] font-medium text-secondary tracking-widest uppercase">
+                            {restaurant.cuisine}
+                        </span>
                         <div className="flex items-center gap-1.5">
                             <span className="text-[10px] font-medium text-black/55">{restaurant.priceRange}</span>
                             <span className="text-black/55/30 text-xs">•</span>
@@ -78,7 +81,9 @@ export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
                 {/* Quick Slots */}
                 <div>
                     <div className="border-t border-outline-variant/10 my-3"></div>
-                    <span className="block text-[9px] font-medium text-black/55 tracking-wider uppercase mb-2">QUICK RESERVATION</span>
+                    <span className="block text-[9px] font-medium text-black/55 tracking-wider uppercase mb-2">
+                        QUICK RESERVATION
+                    </span>
                     <div className="flex flex-wrap gap-1.5">
                         {restaurant.availableSlots
                             .filter((slot) => {
@@ -86,7 +91,9 @@ export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
                                 const now = new Date();
                                 const currentHour = now.getHours();
                                 const currentMinute = now.getMinutes();
-                                return slotHour > currentHour || (slotHour === currentHour && slotMinute > currentMinute);
+                                return (
+                                    slotHour > currentHour || (slotHour === currentHour && slotMinute > currentMinute)
+                                );
                             })
                             .slice(0, 3)
                             .map((slot) => (

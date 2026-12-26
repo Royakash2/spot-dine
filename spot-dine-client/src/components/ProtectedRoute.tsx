@@ -1,5 +1,6 @@
-import { useAppContext } from "../context/AppContext.tsx";
 import { ShieldAlert } from "lucide-react";
+
+import { useAppContext } from "../context/AppContext.tsx";
 import Loader from "./Loader.tsx";
 
 interface ProtectedRouteProps {
@@ -21,7 +22,8 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
                     <ShieldAlert size={40} className="text-secondary mb-6" />
                     <h2 className="font-display text-2xl text-primary mb-3">Login to continue</h2>
                     <p className="text-sm text-black/55 mb-8 leading-relaxed">
-                        Reservation booking and dashboard management are reserved exclusively for registered SpotDine members.
+                        Reservation booking and dashboard management are reserved exclusively for registered SpotDine
+                        members.
                     </p>
 
                     <div className="flex flex-col gap-3 w-full">
