@@ -1,6 +1,7 @@
+import { CheckCircle2, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2, XCircle } from "lucide-react";
+
 import Navbar from "../components/Navbar.tsx";
 import { useAppContext } from "../context/AppContext.tsx";
 import { authApi, getToken } from "../lib/api.ts";
@@ -12,9 +13,7 @@ export default function VerifyEmail() {
     const token = searchParams.get("token") ?? "";
     const { updateUser } = useAppContext();
     const [state, setState] = useState<VerifyState>(token ? "verifying" : "error");
-    const [message, setMessage] = useState(
-        token ? "" : "This verification link is missing its token.",
-    );
+    const [message, setMessage] = useState(token ? "" : "This verification link is missing its token.");
 
     useEffect(() => {
         if (!token) return;
@@ -42,11 +41,7 @@ export default function VerifyEmail() {
                 setState("success");
             } catch (error) {
                 if (cancelled) return;
-                setMessage(
-                    error instanceof Error
-                        ? error.message
-                        : "We could not verify this email address.",
-                );
+                setMessage(error instanceof Error ? error.message : "We could not verify this email address.");
                 setState("error");
             }
         };
@@ -66,9 +61,7 @@ export default function VerifyEmail() {
                     {state === "verifying" && (
                         <>
                             <div className="w-10 h-10 border-2 border-outline-variant/30 border-t-secondary rounded-full animate-spin mx-auto mb-5" />
-                            <h1 className="font-display text-2xl text-primary mb-2">
-                                Verifying your email
-                            </h1>
+                            <h1 className="font-display text-2xl text-primary mb-2">Verifying your email</h1>
                             <p className="text-sm text-black/55">This will only take a moment.</p>
                         </>
                     )}
@@ -76,12 +69,8 @@ export default function VerifyEmail() {
                     {state === "success" && (
                         <>
                             <CheckCircle2 className="text-secondary mx-auto mb-4" size={38} />
-                            <h1 className="font-display text-2xl text-primary mb-2">
-                                Email verified
-                            </h1>
-                            <p className="text-sm text-black/55 leading-relaxed mb-6">
-                                {message}
-                            </p>
+                            <h1 className="font-display text-2xl text-primary mb-2">Email verified</h1>
+                            <p className="text-sm text-black/55 leading-relaxed mb-6">{message}</p>
                             <Link
                                 to={getToken() ? "/dashboard" : "/"}
                                 className="inline-block bg-primary hover:bg-secondary text-white px-6 py-3 text-xs font-medium tracking-widest uppercase transition-colors"
@@ -94,12 +83,8 @@ export default function VerifyEmail() {
                     {state === "error" && (
                         <>
                             <XCircle className="text-error mx-auto mb-4" size={38} />
-                            <h1 className="font-display text-2xl text-primary mb-2">
-                                Link not valid
-                            </h1>
-                            <p className="text-sm text-black/55 leading-relaxed mb-6">
-                                {message}
-                            </p>
+                            <h1 className="font-display text-2xl text-primary mb-2">Link not valid</h1>
+                            <p className="text-sm text-black/55 leading-relaxed mb-6">{message}</p>
                             <Link
                                 to="/"
                                 className="inline-block bg-primary hover:bg-secondary text-white px-6 py-3 text-xs font-medium tracking-widest uppercase transition-colors"

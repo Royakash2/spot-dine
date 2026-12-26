@@ -1,17 +1,10 @@
-import { useState, useEffect } from "react";
+import { Check, ChevronDown, MapPin, Search as SearchIcon, SearchXIcon, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import Navbar from "../components/Navbar.tsx";
+
 import Footer from "../components/Footer.tsx";
+import Navbar from "../components/Navbar.tsx";
 import RestaurantCard from "../components/RestaurantCard.tsx";
-import {
-    SlidersHorizontal,
-    Search as SearchIcon,
-    X,
-    Check,
-    MapPin,
-    SearchXIcon,
-    ChevronDown,
-} from "lucide-react";
 import { restaurantApi, type RestaurantQuery } from "../lib/api.ts";
 import type { PaginationMeta, Restaurant } from "../types.ts";
 
@@ -242,7 +235,9 @@ export default function Search() {
                                             <span>{c}</span>
                                             <div
                                                 className={`w-4 h-4 border rounded-sm flex items-center justify-center transition-colors ${
-                                                    active ? "bg-primary border-primary text-white" : "border-outline-variant"
+                                                    active
+                                                        ? "bg-primary border-primary text-white"
+                                                        : "border-outline-variant"
                                                 }`}
                                             >
                                                 {active && <Check size={10} />}
@@ -330,7 +325,8 @@ export default function Search() {
                             <SearchXIcon size={36} className="text-outline-variant mb-4" />
                             <h3 className="font-display text-xl font-medium mb-2">No Restaurants Found</h3>
                             <p className="text-xs text-black/50 max-w-sm mb-6">
-                                We couldn't find any premium establishments matching your search query. Try widening your filters.
+                                We couldn't find any premium establishments matching your search query. Try widening
+                                your filters.
                             </p>
                             <button
                                 onClick={clearAllFilters}
@@ -412,7 +408,9 @@ export default function Search() {
                                                 <span>{c}</span>
                                                 <div
                                                     className={`w-4 h-4 border rounded-sm flex items-center justify-center ${
-                                                        active ? "bg-primary border-primary text-white" : "border-outline-variant"
+                                                        active
+                                                            ? "bg-primary border-primary text-white"
+                                                            : "border-outline-variant"
                                                     }`}
                                                 >
                                                     {active && <Check size={10} />}
@@ -425,7 +423,9 @@ export default function Search() {
 
                             {/* Prices */}
                             <div className="py-4 space-y-3 border-t border-outline-variant/10">
-                                <h4 className="text-xs font-medium text-primary tracking-wider uppercase">Price Range</h4>
+                                <h4 className="text-xs font-medium text-primary tracking-wider uppercase">
+                                    Price Range
+                                </h4>
                                 <div className="grid grid-cols-4 gap-1.5">
                                     {priceOptions.map((p) => {
                                         const active = pricesSelected.includes(p);

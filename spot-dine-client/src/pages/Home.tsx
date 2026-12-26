@@ -1,12 +1,13 @@
-import { useState, useEffect } from "react";
-import Navbar from "../components/Navbar.tsx";
+import { useEffect, useState } from "react";
+
 import Footer from "../components/Footer.tsx";
-import Hero from "../components/home/Hero.tsx";
 import CuisineBrowse from "../components/home/CuisineBrowse.tsx";
-import TrendingRow from "../components/home/TrendingRow.tsx";
-import TestimonialsSection from "../components/home/TestimonialsSection.tsx";
+import Hero from "../components/home/Hero.tsx";
 import MembershipSection from "../components/home/MembershipSection.tsx";
 import NewsletterCTA from "../components/home/NewsletterCTA.tsx";
+import TestimonialsSection from "../components/home/TestimonialsSection.tsx";
+import TrendingRow from "../components/home/TrendingRow.tsx";
+import Navbar from "../components/Navbar.tsx";
 import { restaurantApi } from "../lib/api.ts";
 import type { Restaurant } from "../types.ts";
 

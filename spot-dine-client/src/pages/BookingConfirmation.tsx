@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
-import { useParams, useSearchParams, Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { useAppContext } from "../context/AppContext.tsx";
-import Navbar from "../components/Navbar.tsx";
-import Footer from "../components/Footer.tsx";
-import Loader from "../components/Loader.tsx";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+
+import BookingForm from "../components/booking/BookingForm.tsx";
 import BookingSuccess from "../components/booking/BookingSuccess.tsx";
 import BookingSummary from "../components/booking/BookingSummary.tsx";
-import BookingForm from "../components/booking/BookingForm.tsx";
+import Footer from "../components/Footer.tsx";
+import Loader from "../components/Loader.tsx";
+import Navbar from "../components/Navbar.tsx";
+import { useAppContext } from "../context/AppContext.tsx";
 import { bookingApi, restaurantApi } from "../lib/api.ts";
 import type { Booking, Restaurant } from "../types.ts";
 
@@ -69,10 +70,7 @@ export default function BookingConfirmation() {
                 setResult({
                     slug,
                     restaurant: null,
-                    error:
-                        err instanceof Error
-                            ? err.message
-                            : "This restaurant could not be loaded.",
+                    error: err instanceof Error ? err.message : "This restaurant could not be loaded.",
                 });
             });
 
@@ -134,10 +132,7 @@ export default function BookingConfirmation() {
 
     if (!restaurant) {
         const message =
-            result?.error ??
-            (slug
-                ? "This restaurant could not be loaded."
-                : "This restaurant could not be found.");
+            result?.error ?? (slug ? "This restaurant could not be loaded." : "This restaurant could not be found.");
 
         return (
             <div className="min-h-screen bg-surface flex flex-col">
@@ -189,10 +184,7 @@ export default function BookingConfirmation() {
             <main className="grow max-w-7xl w-full mx-auto px-6 md:px-10 py-12">
                 {/* Progress bar header */}
                 <div className="flex items-center gap-2 mb-10 pb-4 border-b border-outline-variant/10 text-xs text-black/55">
-                    <Link
-                        to={`/restaurant/${restaurant.slug}`}
-                        className="hover:text-primary transition-colors"
-                    >
+                    <Link to={`/restaurant/${restaurant.slug}`} className="hover:text-primary transition-colors">
                         {restaurant.name}
                     </Link>
                     <ChevronRight size={14} />
@@ -202,12 +194,7 @@ export default function BookingConfirmation() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                     {/* Left Column (Reservation Summary) */}
                     <div className="lg:col-span-5">
-                        <BookingSummary
-                            restaurant={restaurant}
-                            date={date}
-                            slot={slot}
-                            guests={guests}
-                        />
+                        <BookingSummary restaurant={restaurant} date={date} slot={slot} guests={guests} />
                     </div>
 
                     {/* Right Column (Guest Details Form) */}

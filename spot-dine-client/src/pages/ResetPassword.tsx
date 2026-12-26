@@ -1,6 +1,7 @@
+import { CheckCircle2, KeyRound } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, KeyRound } from "lucide-react";
+
 import Navbar from "../components/Navbar.tsx";
 import { useAppContext } from "../context/AppContext.tsx";
 import { authApi } from "../lib/api.ts";
@@ -60,12 +61,10 @@ export default function ResetPassword() {
                 <div className="bg-white border border-outline-variant/30 rounded-lg p-8 ambient-shadow">
                     {!token ? (
                         <>
-                            <h1 className="font-display text-2xl text-primary mb-3">
-                                Invalid reset link
-                            </h1>
+                            <h1 className="font-display text-2xl text-primary mb-3">Invalid reset link</h1>
                             <p className="text-sm text-black/55 leading-relaxed mb-6">
-                                This link is missing its token. Request a new password reset
-                                email from the sign-in dialog.
+                                This link is missing its token. Request a new password reset email from the sign-in
+                                dialog.
                             </p>
                             <Link
                                 to="/"
@@ -77,9 +76,7 @@ export default function ResetPassword() {
                     ) : done ? (
                         <>
                             <CheckCircle2 className="text-secondary mb-4" size={34} />
-                            <h1 className="font-display text-2xl text-primary mb-3">
-                                Password updated
-                            </h1>
+                            <h1 className="font-display text-2xl text-primary mb-3">Password updated</h1>
                             <p className="text-sm text-black/55 leading-relaxed mb-6">
                                 Your password has been reset. Sign in with your new password.
                             </p>
@@ -93,12 +90,9 @@ export default function ResetPassword() {
                     ) : (
                         <>
                             <KeyRound className="text-secondary mb-4" size={30} />
-                            <h1 className="font-display text-2xl text-primary mb-2">
-                                Choose a new password
-                            </h1>
+                            <h1 className="font-display text-2xl text-primary mb-2">Choose a new password</h1>
                             <p className="text-sm text-black/55 leading-relaxed mb-6">
-                                Use at least 8 characters. This link expires one hour after it
-                                was requested.
+                                Use at least 8 characters. This link expires one hour after it was requested.
                             </p>
 
                             <form onSubmit={handleSubmit} className="space-y-5">
@@ -125,9 +119,7 @@ export default function ResetPassword() {
                                         required
                                         minLength={8}
                                         value={confirmPassword}
-                                        onChange={(event) =>
-                                            setConfirmPassword(event.target.value)
-                                        }
+                                        onChange={(event) => setConfirmPassword(event.target.value)}
                                         className="w-full pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
                                     />
                                 </div>

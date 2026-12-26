@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import Navbar from "../components/Navbar.tsx";
+import { Link, useNavigate, useParams } from "react-router-dom";
+
 import Footer from "../components/Footer.tsx";
 import Loader from "../components/Loader.tsx";
+import Navbar from "../components/Navbar.tsx";
+import BookingWidget from "../components/restaurant/BookingWidget.tsx";
 import RestaurantHero from "../components/restaurant/RestaurantHero.tsx";
 import RestaurantInfo from "../components/restaurant/RestaurantInfo.tsx";
 import RestaurantReviews from "../components/restaurant/RestaurantReviews.tsx";
-import BookingWidget from "../components/restaurant/BookingWidget.tsx";
 import { useAppContext } from "../context/AppContext.tsx";
 import { restaurantApi } from "../lib/api.ts";
 import { todayInputValue } from "../lib/date.ts";
@@ -59,10 +60,7 @@ export default function RestaurantDetail() {
                 setResult({
                     slug,
                     restaurant: null,
-                    error:
-                        err instanceof Error
-                            ? err.message
-                            : "This restaurant could not be loaded.",
+                    error: err instanceof Error ? err.message : "This restaurant could not be loaded.",
                 });
             });
 
@@ -126,10 +124,7 @@ export default function RestaurantDetail() {
 
     if (!restaurant) {
         const message =
-            result?.error ??
-            (slug
-                ? "This restaurant could not be loaded."
-                : "This restaurant could not be found.");
+            result?.error ?? (slug ? "This restaurant could not be loaded." : "This restaurant could not be found.");
 
         return (
             <div className="min-h-screen bg-surface flex flex-col">
@@ -187,10 +182,7 @@ export default function RestaurantDetail() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
                     <div className="lg:col-span-8 space-y-12">
                         <RestaurantInfo restaurant={restaurant} />
-                        <RestaurantReviews
-                            key={restaurant.slug}
-                            restaurantSlug={restaurant.slug}
-                        />
+                        <RestaurantReviews key={restaurant.slug} restaurantSlug={restaurant.slug} />
                     </div>
 
                     <div className="lg:col-span-4 lg:sticky lg:top-36">
