@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+
 import type {
     AdminStatsData,
     ApiMessage,
@@ -163,9 +164,7 @@ export const restaurantApi = {
 
     // The signed-in owner's own listings, newest first (any status).
     async mine(): Promise<Restaurant[]> {
-        const { data } = await api.get<{ success: true; count: number; restaurants: Restaurant[] }>(
-            "/restaurants/my",
-        );
+        const { data } = await api.get<{ success: true; count: number; restaurants: Restaurant[] }>("/restaurants/my");
         return data.restaurants;
     },
 
@@ -177,10 +176,7 @@ export const restaurantApi = {
     },
 
     async update(id: string, formData: FormData): Promise<Restaurant> {
-        const { data } = await api.put<RestaurantResponse>(
-            `/restaurants/${encodeURIComponent(id)}`,
-            formData,
-        );
+        const { data } = await api.put<RestaurantResponse>(`/restaurants/${encodeURIComponent(id)}`, formData);
         return data.restaurant;
     },
 
@@ -192,14 +188,8 @@ export const restaurantApi = {
         return data.restaurant;
     },
 
-    async availability(
-        id: string,
-        params: { date: string; guests?: number },
-    ): Promise<AvailabilityResponse> {
-        const { data } = await api.get<AvailabilityResponse>(
-            `/restaurants/${id}/availability`,
-            { params },
-        );
+    async availability(id: string, params: { date: string; guests?: number }): Promise<AvailabilityResponse> {
+        const { data } = await api.get<AvailabilityResponse>(`/restaurants/${id}/availability`, { params });
         return data;
     },
 };
@@ -220,10 +210,7 @@ export interface ReviewResponse {
 }
 
 export const reviewApi = {
-    async list(
-        restaurant: string,
-        query: { page?: number; limit?: number } = {},
-    ): Promise<ReviewListResponse> {
+    async list(restaurant: string, query: { page?: number; limit?: number } = {}): Promise<ReviewListResponse> {
         const { data } = await api.get<ReviewListResponse>("/reviews", {
             params: { restaurant, ...query },
         });
@@ -290,9 +277,7 @@ export const bookingApi = {
 
     // Soft-cancel: the server keeps the record and sets its status.
     async cancel(id: string): Promise<Booking> {
-        const { data } = await api.patch<BookingResponse>(
-            `/bookings/${encodeURIComponent(id)}/cancel`,
-        );
+        const { data } = await api.patch<BookingResponse>(`/bookings/${encodeURIComponent(id)}/cancel`);
         return data.booking;
     },
 
@@ -316,16 +301,12 @@ export const bookingApi = {
     },
 
     async confirm(id: string): Promise<Booking> {
-        const { data } = await api.patch<BookingResponse>(
-            `/bookings/${encodeURIComponent(id)}/confirm`,
-        );
+        const { data } = await api.patch<BookingResponse>(`/bookings/${encodeURIComponent(id)}/confirm`);
         return data.booking;
     },
 
     async complete(id: string): Promise<Booking> {
-        const { data } = await api.patch<BookingResponse>(
-            `/bookings/${encodeURIComponent(id)}/complete`,
-        );
+        const { data } = await api.patch<BookingResponse>(`/bookings/${encodeURIComponent(id)}/complete`);
         return data.booking;
     },
 };
@@ -370,10 +351,9 @@ export const authApi = {
     },
 
     async verifyEmail(token: string): Promise<{ success: true; message: string; user: User }> {
-        const { data } = await api.post<{ success: true; message: string; user: User }>(
-            "/auth/verify-email",
-            { token },
-        );
+        const { data } = await api.post<{ success: true; message: string; user: User }>("/auth/verify-email", {
+            token,
+        });
         return data;
     },
 
@@ -413,7 +393,9 @@ export const adminApi = {
         return data.stats;
     },
 
-    async restaurants(query: { status?: RestaurantStatus; page?: number; limit?: number } = {}): Promise<AdminRestaurantListResponse> {
+    async restaurants(
+        query: { status?: RestaurantStatus; page?: number; limit?: number } = {},
+    ): Promise<AdminRestaurantListResponse> {
         const params = new URLSearchParams();
         if (query.status) params.set("status", query.status);
         if (query.page && query.page > 1) params.set("page", String(query.page));
@@ -431,7 +413,9 @@ export const adminApi = {
         return data.restaurant;
     },
 
-    async bookings(query: { status?: BookingStatus; page?: number; limit?: number } = {}): Promise<BookingListResponse> {
+    async bookings(
+        query: { status?: BookingStatus; page?: number; limit?: number } = {},
+    ): Promise<BookingListResponse> {
         const params = new URLSearchParams();
         if (query.status) params.set("status", query.status);
         if (query.page && query.page > 1) params.set("page", String(query.page));
@@ -441,4 +425,3 @@ export const adminApi = {
         return data;
     },
 };
-

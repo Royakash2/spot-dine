@@ -1,7 +1,3 @@
-import hero_bg_img from "./hero_bg_img.jpg";
-import default_restaurant_img from "./default_restaurant_img.jpg";
-import membership_section_img from "./membership_section_img.jpg";
-import hero_bg_two from "./hero_bg_two.jpg";
 import {
     BeefIcon,
     Building2Icon,
@@ -13,6 +9,11 @@ import {
     Share2Icon,
     UtensilsCrossedIcon,
 } from "lucide-react";
+
+import default_restaurant_img from "./default_restaurant_img.jpg";
+import hero_bg_img from "./hero_bg_img.jpg";
+import hero_bg_two from "./hero_bg_two.jpg";
+import membership_section_img from "./membership_section_img.jpg";
 
 export const assets = {
     hero_bg_two,
@@ -26,7 +27,8 @@ export const dummyReviews = [
         _id: "dummy-rev-1",
         userName: "Emily Watson",
         rating: 5,
-        comment: "Absolutely phenomenal experience! The ambiance was perfect, and the food was cooked to perfection. A must-visit!",
+        comment:
+            "Absolutely phenomenal experience! The ambiance was perfect, and the food was cooked to perfection. A must-visit!",
         visitedDate: "2026-06-10T12:00:00.000Z",
         createdAt: "2026-06-10T12:00:00.000Z",
     },
@@ -43,7 +45,8 @@ export const dummyReviews = [
         _id: "dummy-rev-3",
         userName: "Sophia Loren",
         rating: 5,
-        comment: "Every course of the tasting menu was a delightful surprise. The pairings were exquisite. High-end dining at its finest.",
+        comment:
+            "Every course of the tasting menu was a delightful surprise. The pairings were exquisite. High-end dining at its finest.",
         visitedDate: "2026-06-05T20:15:00.000Z",
         createdAt: "2026-06-05T20:15:00.000Z",
     },
@@ -87,4 +90,3 @@ export const cuisines = [
     { name: "Steakhouse", icon: BeefIcon, label: "STEAKHOUSE" },
     { name: "Vegetarian", icon: LeafIcon, label: "VEGETARIAN" },
 ];
-

@@ -11,10 +11,7 @@ export const todayInputValue = (): string => toDateInputValue(new Date());
 // Booking and review dates are calendar days stored at UTC midnight, so they
 // must be formatted in UTC — local formatting would show the previous day for
 // anyone west of Greenwich.
-export const formatCalendarDate = (
-    value: string,
-    options: Intl.DateTimeFormatOptions = {},
-): string => {
+export const formatCalendarDate = (value: string, options: Intl.DateTimeFormatOptions = {}): string => {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
     return date.toLocaleDateString(undefined, { ...options, timeZone: "UTC" });

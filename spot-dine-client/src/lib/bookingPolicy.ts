@@ -7,9 +7,7 @@ export const cancellationPolicyText = `Free cancellation up to ${CANCELLATION_CU
 
 // The server sends `canCancel` on /bookings/my. The timestamp fallback keeps
 // the UI safe if an older API response is cached.
-export const isCancellationOpen = (
-    booking: Pick<Booking, "canCancel" | "startsAt">,
-): boolean => {
+export const isCancellationOpen = (booking: Pick<Booking, "canCancel" | "startsAt">): boolean => {
     if (booking.canCancel !== undefined) return booking.canCancel;
     if (!booking.startsAt) return true;
 

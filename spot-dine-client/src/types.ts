@@ -54,10 +54,7 @@ export interface Restaurant {
 }
 
 // Embedded inside bookings and admin lists, where only a few fields are populated.
-export type RestaurantSummary = Pick<
-    Restaurant,
-    "_id" | "name" | "slug" | "location" | "address" | "image"
-> &
+export type RestaurantSummary = Pick<Restaurant, "_id" | "name" | "slug" | "location" | "address" | "image"> &
     Partial<Restaurant>;
 
 export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled";
@@ -150,4 +147,3 @@ export interface AdminStatsData {
     };
     latestBookings: Booking[];
 }
-

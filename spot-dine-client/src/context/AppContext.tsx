@@ -1,11 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import {
-    AUTH_EXPIRED_EVENT,
-    authApi,
-    getToken,
-    setToken as persistToken,
-} from "../lib/api.ts";
+
+import { AUTH_EXPIRED_EVENT, authApi, getToken, setToken as persistToken } from "../lib/api.ts";
 import type { Role, User } from "../types.ts";
 
 interface AppContextType {
